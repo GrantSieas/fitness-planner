@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bangers&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0d0f12;--s1:#15181d;--s2:#252a31;--line:#252a31;--ink:#e8eaed;--mute:#8b929c;--acc:#3987e5;--good:#0ca30c;--amb:#fab219;--bad:#ec835a;--ice:#7cc4ff;--rest:#3a424d;
+:root{color-scheme:dark;--bg:#0d0f12;--s1:#15181d;--s2:#252a31;--line:#252a31;--ink:#e8eaed;--mute:#aab1bc;--acc:#3987e5;--good:#0ca30c;--amb:#fab219;--bad:#ec835a;--ice:#7cc4ff;--rest:#3a424d;
  --blue:var(--acc);--coral:var(--ink);--sun:var(--amb);--d:'IBM Plex Mono',ui-monospace,monospace;--f:'IBM Plex Sans',system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg)}
@@ -130,7 +130,7 @@ details summary::-webkit-details-marker{display:none}
 svg text{fill:var(--mute);font-size:12px}
 #rest{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:999px;padding:6px 6px 6px 20px;display:none;align-items:center;gap:14px;font:700 22px var(--d);z-index:5}
 #rest button{background:var(--acc);border:0;color:#0b0b0c;border-radius:999px;font-family:Barlow,sans-serif;font-size:15px}
-#toast{position:fixed;top:max(14px,env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;display:none;z-index:6;font-weight:600;max-width:calc(100% - 32px)}
+#toast{position:fixed;pointer-events:none;width:max-content;bottom:calc(74px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;display:none;z-index:6;font-weight:600;max-width:calc(100% - 32px)}
 #cele{position:fixed;inset:0;background:var(--bg);display:none;z-index:7;overflow:auto;padding:max(24px,env(safe-area-inset-top,0px)) 16px 32px}
 #cele .in{max-width:480px;margin:6vh auto 0;text-align:center}
 @media(prefers-reduced-motion:no-preference){#cele .in{animation:pop .45s cubic-bezier(.2,1.4,.4,1)}.bar i{transition:width .4s}}
@@ -179,6 +179,12 @@ nav#tabs a[aria-current=page]{box-shadow:inset 0 2px 0 var(--acc)}
 .acts{flex-wrap:nowrap;justify-content:space-between;gap:0}.acts button{padding:6px 4px;font-size:13px;white-space:nowrap}
 .brandline{display:flex;align-items:center;gap:12px}.brandline img{border-radius:10px;flex:none}
 .wordmark{font:400 34px/1.1 Bangers,Impact,sans-serif;letter-spacing:1px;color:#ffd84d;-webkit-text-stroke:5px #1b1420;paint-order:stroke fill;text-shadow:3px 3px 0 #1b1420;transform:rotate(-3deg);white-space:nowrap}
+.h{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
+.h>span+span{font-weight:400}
+.panel,.card,.fig{border-color:transparent}
+.lbl,.small{font-size:13px}.fig .lbl{font-size:12px}.set .last{font-size:13px}
+.rmx{min-height:36px;padding:4px 0;font-size:13px;color:var(--bad)!important;white-space:nowrap}
+.comic{font-family:Bangers,Impact,sans-serif!important;font-weight:400;letter-spacing:1px;color:#ffd84d!important;text-shadow:3px 3px 0 #1b1420}
 </style>
 </head>
 <body>
@@ -610,7 +616,8 @@ function vToday(){
  <div class="card"><div class="h"><span>Today’s plan</span><a href="#plan">Edit plan</a></div><h2 style="margin:0">${esc(d.type==='Strength'?dayName(d.groups):d.type)}</h2><p class="small mute" style="margin:2px 0 10px">${esc(detail)}</p>
   ${planLow.length?`<p style="margin-bottom:8px"><span class="tag a">Still recovering: ${esc(planLow.join(', '))}</span></p>`:''}${S.active?'<button class="pri" data-a="goWork">Continue workout</button>':`<button class="pri" data-a="genToday">${d.type==='Rest'?'Start a mobility session':'Start workout'}</button>`}</div>
  <div class="card"><div class="h"><span>Recovery %</span><button class="ghost" data-a="bmap" style="min-height:28px;padding:0">${S.bmap?'Bars':'Body map'}</button></div>
-  ${S.bmap?`<div class="bodyw" style="margin:0 auto">${bodySvg(rec,0)}${bodySvg(rec,1)}</div>`:`<div class="rec">${rec.slice().sort((a,b)=>a.pct-b.pct).map(x=>`<span>${x.m}</span><div class="bar" title="${x.m}: ${recLab(x.pct)}, trained ${ago(x.last)}"><i style="width:${x.pct}%;background:${bcol(x.pct)}"></i></div><span class="d">${x.pct}</span>`).join('')}</div>`}
+  ${S.bmap?`<div class="bodyw" style="margin:0 auto">${bodySvg(rec,0)}${bodySvg(rec,1)}</div>`:(()=>{const srt=rec.slice().sort((x,y)=>x.pct-y.pct),part=srt.filter(x=>x.pct<100),full=srt.length-part.length,list=S.recAll?srt:part;
+   return`${list.length?`<div class="rec">${list.map(x=>`<span>${x.m}</span><div class="bar" title="${x.m}: ${recLab(x.pct)}, trained ${ago(x.last)}"><i style="width:${x.pct}%;background:${bcol(x.pct)}"></i></div><span class="d">${x.pct}</span>`).join('')}</div>`:''}${full?`<div class="row between" style="flex-wrap:nowrap"><span class="small mute">${full===srt.length?'All muscles fully recovered':full+' '+(part.length?'other':'')+(full>1?'s':'')+' fully recovered'}</span><button class="ghost small" data-a="recall" style="min-height:36px;padding:0">${S.recAll?'Show fewer':'Show all'}</button></div>`:''}`})()}
   <p class="small mute" style="margin-top:8px"><span style="color:var(--good)">●</span> ready 85+ &nbsp;<span style="color:var(--amb)">●</span> nearly 60+ &nbsp;<span style="color:var(--bad)">●</span> recovering</p></div>
  <a class="card row2" href="#checkin"><span>Check-in, habits and quests</span><span class="d mute">${done}/${habits().length} ›</span></a>`}
 function vCheck(){
@@ -657,7 +664,7 @@ function vGen(){
    return`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:start"><div style="flex:1"><h3>${esc(e.name)}</h3><p class="small mute" style="margin-top:4px">${it.sets} × ${esc(it.reps)} ${MEAS[e.m]} · ${esc(e.p)} · ${esc(eqTxt(e))}</p>${ls?`<p class="small" style="margin-top:2px">Last time ${esc(setTxt(ls,e.m))}</p>`:''}${progTag(e.id)}</div>
    <button class="ib ghost" data-a="reroll" data-i="${i}" aria-label="Swap ${esc(e.name)}">${ico('swap')}</button><button class="ib ghost" data-a="rmGen" data-i="${i}" aria-label="Remove ${esc(e.name)}">${ico('x')}</button></div>`}).join('')}</div>`:`<p class="empty">${gs.length?'Press Shuffle all to pick exercises.':'Choose at least one muscle group.'}</p>`}
   ${picker()}</div>
- <div class="sticky"><button class="pri" data-a="start" ${list.length?'':'disabled'}>Start workout</button></div>`}
+ ${list.length?'<div class="sticky"><button class="pri" data-a="start">Start workout</button></div>':''}`}
 
 function vActive(){
  const A=S.active,n=A.items.length,mins=Math.floor((Date.now()-A.start)/6e4);
@@ -677,11 +684,11 @@ function vActive(){
  const chg=pts.length>1&&pts[0].v?Math.round((pts[pts.length-1].v-pts[0].v)/pts[0].v*100):null,unit=!one&&prev.some(z=>z.w>0)?U()+' est. 1RM':MEAS[it.m];
  const last=j=>{const z=prev[j];return z?(z.w&&!one?z.w+'×':'')+z.r:'–'};
  return head+`<div class="strip">${A.items.map((x,i)=>{const f=x.sets.length&&x.sets.every(s=>s.done);return`<button class="tg sm" style="min-width:52px;flex:1 0 auto" aria-pressed="${i===c}" data-a="cur" data-i="${i}" aria-label="${esc(x.name)}" title="${esc(x.name)}">${f?'✓ ':''}${i+1}</button>`}).join('')}</div>
- <div class="panel" style="margin-top:12px"><p class="lbl">Exercise ${c+1} of ${n} · ${esc(it.p)}</p><h2 style="margin:8px 0 6px">${esc(it.name)}</h2>
+ <div class="panel" style="margin-top:12px"><div class="row between" style="flex-wrap:nowrap"><p class="lbl">Exercise ${c+1} of ${n} · ${esc(it.p)}</p><button class="ghost rmx" data-a="rmAct" data-i="${c}">Remove exercise</button></div><h2 style="margin:8px 0 6px">${esc(it.name)}</h2>
   <p class="mute">Target ${it.sets.length} × ${esc(it.target)} ${MEAS[it.m]}${it.rest?' · rest '+it.rest+' s':''}</p>${progTag(it.exId)}
   <div class="set head${one?' one':''}"><span>Set</span><span>Last</span>${one?'':`<span>${U()}</span>`}<span>${MEAS[it.m]}</span><span>Done</span></div>
   ${it.sets.map((s,j)=>`<div class="set${one?' one':''}"><span class="d">${j+1}</span><span class="last">${esc(last(j))}</span>${one?'':`<input aria-label="Set ${j+1} weight in ${U()}" inputmode="decimal" placeholder="–" data-f="w" data-i="${c}" data-j="${j}" value="${esc(s.w)}">`}<input aria-label="Set ${j+1} ${MEAS[it.m]}" inputmode="decimal" placeholder="–" data-f="r" data-i="${c}" data-j="${j}" value="${esc(s.r)}"><button class="tick" aria-pressed="${!!s.done}" data-a="done" data-i="${c}" data-j="${j}" aria-label="Set ${j+1} done">${ico('check',26)}</button></div>`).join('')}
-  <div class="row acts" style="margin-top:6px"><button class="ghost" data-a="addSet" data-i="${c}">${ico('plus',18)} Add set</button>${it.sets.length>1?`<button class="ghost" data-a="rmSet" data-i="${c}">Remove set</button>`:''}<button class="ghost" data-a="swapAct" data-i="${c}">Swap</button><button class="ghost" data-a="rmAct" data-i="${c}">Remove</button></div></div>
+  <div class="row acts" style="margin-top:6px"><button class="ghost" data-a="addSet" data-i="${c}">${ico('plus',18)} Add set</button>${it.sets.length>1?`<button class="ghost" data-a="rmSet" data-i="${c}">Remove set</button>`:''}<button class="ghost" data-a="swapAct" data-i="${c}">Swap</button></div></div>
  ${pts.length>1?`<div class="card"><div class="h"><span>Last ${pts.length} sessions, ${esc(unit)}</span><span class="d">${pts[pts.length-1].v}${chg?(chg>0?' ▲ ':' ▼ ')+Math.abs(chg)+'%':''}</span></div><div class="cols" style="height:52px">${pts.map(z=>`<div title="${esc(fmtD(z.d))}: ${z.v}"><i style="height:${z.v/top*100}%"></i></div>`).join('')}</div></div>`:''}
  <div class="row" style="margin-top:14px;flex-wrap:nowrap">${c>0?'<button data-a="prev" style="flex:1;min-height:58px">Previous</button>':''}<div style="flex:2">${c<n-1?`<button class="pri" data-a="next" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block">Next: ${esc(A.items[c+1].name)}</button>`:'<button class="pri" data-a="finish">Finish workout</button>'}</div></div>
  ${c<n-1?'<p style="text-align:center;margin-top:8px"><button class="ghost" data-a="finish">Finish early</button></p>':''}${add}`}
@@ -766,7 +773,7 @@ function vProgress(){
  const tab=S.pt||'overview',now=Date.now(),D=864e5,kg=l=>l.items.reduce((m,i)=>m+(i.m==='r'?i.sets.reduce((q,x)=>q+x.w*x.r,0):0),0);
  const cur=logs.filter(l=>l.ts>now-56*D),old=logs.filter(l=>l.ts<=now-56*D&&l.ts>now-112*D),v1=cur.reduce((a,l)=>a+kg(l),0),v0=old.reduce((a,l)=>a+kg(l),0);
  const mus=MUS.slice().sort((a,b)=>vol[b]-vol[a]),lw=logs[0];
- const head=`<div class="row between"><h1>Progress</h1><span class="small mute">8 weeks</span></div>
+ const head=`<div class="row between"><h1>Progress</h1>${tab==='overview'?'<span class="small mute">8 weeks</span>':''}</div>
  <div class="seg" style="margin-top:10px">${[['overview','Overview'],['week','Week'],['history','History'],['strength','Strength'],['tests','Tests']].map(([k,t])=>`<button aria-pressed="${tab===k}" data-a="pt" data-v="${k}">${t}</button>`).join('')}</div>`;
  if(tab==='week')return head+vWeek(tw,wk).replace('<div class="sec">','<div class="sec" style="margin-top:14px">');
  if(tab==='history')return head+vHistory(E,logs,ws).replace('<div class="sec">','<div class="sec" style="margin-top:14px">');
@@ -804,10 +811,10 @@ function vBadges(){const E=engine(),L=level(E.total),B=badges(E),got=B.reduce((a
  <div class="sec"><p class="lbl">Level</p><div class="row" style="gap:16px;flex-wrap:nowrap;align-items:end;margin-top:6px"><span class="num">${L.l}</span><div style="flex:1;padding-bottom:6px"><div class="bar"><i style="width:${L.into/L.need*100}%;background:var(--ink)"></i></div><p class="small mute" style="margin-top:8px">${L.need-L.into} XP to level ${L.l+1} · ${E.total.toLocaleString()} XP in total</p></div></div>
   <p class="lbl" style="margin-top:24px">Daily XP goal</p><div class="seg" style="margin-top:8px">${GOALS_XP.map(([n,v])=>`<button aria-pressed="${S.set.goalXp===v}" data-a="goalxp" data-v="${v}">${n} ${v}</button>`).join('')}</div>
   <p class="small mute" style="margin-top:12px">${XP.set} XP a set · ${XP.done} a finished workout · ${XP.pr} a record · ${XP.check} the check-in · ${XP.test} a fitness test · ${XP.quest} a quest</p></div>
- <div class="sec"><p class="lbl">Streak</p><div class="row" style="gap:4px;flex-wrap:nowrap;align-items:end;margin-top:6px">${flame('var(--bad)',50)}<span class="num">${E.streak}</span><span class="d mute" style="font-size:26px;padding-bottom:6px">&nbsp;days</span></div>
+ <div class="sec"><p class="lbl">Streak</p><div class="row" style="gap:4px;flex-wrap:nowrap;align-items:end;margin-top:6px">${flame('var(--bad)',50)}<span class="num comic">${E.streak}</span><span class="d mute" style="font-size:26px;padding-bottom:6px">&nbsp;days</span></div>
   <div class="row" style="gap:32px;margin-top:16px;align-items:start"><div><span class="d" style="font-size:34px">${E.best}</span><p class="lbl">Longest</p></div><div><div class="row" style="gap:6px;height:34px">${[0,1].map(i=>i<E.freezes?ice(28):'<span class="ring"></span>').join('')}</div><p class="lbl">Streak freezes</p></div></div>
   <p class="small mute" style="margin-top:14px">Any XP counts, so a check-in keeps the streak on rest days. Every 7 days earns a freeze (hold up to 2), which covers a missed day automatically.</p></div></div>
- <div class="sec"><div class="row between"><h2 style="margin:0">Badges</h2><span class="mute small">${got} of ${all} tiers</span></div><div class="bgrid" style="margin-top:10px">${B.map(badgeCard).join('')}</div></div>
+ <div class="sec"><div class="row between"><h2 class="comic" style="margin:0;font-size:28px">Badges</h2><span class="mute small">${got} of ${all} tiers</span></div><div class="bgrid" style="margin-top:10px">${B.map(badgeCard).join('')}</div></div>
  <div class="sec"><h2>Personal records</h2>${prs.length?`<div class="list">${prs.map(p=>`<div class="row between"><b>${esc(p.n)}</b><span class="mute small">${esc(fmtD(p.d))}</span></div>`).join('')}</div>`:'<p class="empty">Beat your best set on an exercise you have done before to set a record.</p>'}</div>`}
 
 function vPlan(){const P=plan();return youNav()+`<div class="sec" style="margin-top:28px"><p class="lbl">Start from a template</p><div class="row" style="margin-top:10px"><button class="tg" data-a="preset" data-v="ppl">Push / pull / legs</button><button class="tg" data-a="preset" data-v="ul">Upper / lower</button><button class="tg" data-a="preset" data-v="fb">Full body ×3</button></div></div>
@@ -854,8 +861,8 @@ function vSet(){return youNav()+`<div class="split">
   <p class="small mute" style="margin-top:32px" id="status">${esc(S.stat||(HOSTED?'Saved on this device':'Saved in this browser'))}</p></div></div>`+vBackup()}
 
 function celebrate(b,lid,A){const a=snap(),prs=a.E.prs[lid]||[],nb=newBadges(b,a),q=a.quests.filter(x=>!b.quests.includes(x)),L=S.logs.find(l=>l.id===lid),n=L?L.items.reduce((m,i)=>m+i.sets.length,0):0;
- $('#cele').innerHTML=`<div class="in"><p class="lbl">Workout complete</p><h1 id="celeT" style="font-size:clamp(76px,20vw,128px);color:var(--acc);margin-top:10px">+${a.xp-b.xp}<span style="font-size:.38em;color:var(--ink)"> XP</span></h1><p class="mute" style="margin-top:6px">${esc(A.title)} · ${n} set${n===1?"":"s"} · ${L?L.dur:0} min</p>
- <div class="row" style="justify-content:center;gap:4px;margin-top:30px;flex-wrap:nowrap;align-items:end">${flame('var(--bad)',52)}<span class="num">${a.E.streak}</span><span class="d mute" style="font-size:26px;padding-bottom:6px">&nbsp;day streak</span></div>
+ $('#cele').innerHTML=`<div class="in"><p class="lbl">Workout complete</p><img src="${LOGO}" width="96" height="96" alt="" style="border-radius:22px;margin-top:10px"><h1 id="celeT" class="comic" style="font-size:clamp(76px,20vw,128px);margin-top:6px">+${a.xp-b.xp}<span style="font-size:.38em;color:var(--ink)"> XP</span></h1><p class="mute" style="margin-top:6px">${esc(A.title)} · ${n} set${n===1?"":"s"} · ${L?L.dur:0} min</p>
+ <div class="row" style="justify-content:center;gap:4px;margin-top:30px;flex-wrap:nowrap;align-items:end">${flame('var(--bad)',52)}<span class="num comic">${a.E.streak}</span><span class="d mute" style="font-size:26px;padding-bottom:6px">&nbsp;day streak</span></div>
  <p class="small mute" style="margin-top:6px">${!b.E.doneToday?'Extended today':'Already safe today'}</p>
  <div class="row" style="justify-content:center;margin-top:14px">${a.goal&&!b.goal?'<span class="tag a">Daily goal met</span>':''}${a.lvl>b.lvl?`<span class="tag">Level ${a.lvl} reached</span>`:''}</div>
  ${prs.length?`<p class="lbl" style="margin-top:28px;text-align:left">New personal record${prs.length>1?'s':''}</p><div class="list" style="text-align:left;margin-top:6px">${prs.map(x=>`<div class="row between"><b>${esc(x)}</b><span class="mute small">+${XP.pr} XP</span></div>`).join('')}</div>`:''}
@@ -923,6 +930,7 @@ document.addEventListener('click',ev=>{
  case'swapAct':{const it=A.items[i];if(it.sets.some(x=>x.done||String(x.r).trim()!=='')){toast('This exercise has logged sets. Add another instead.');return}
   const e=pick(it.p,A.items.map(x=>x.exId));if(!e){toast('No other '+it.p.toLowerCase()+' exercise with your equipment');return}A.items[i]=mkAct(e,target(e,S.gen.goal));saveDraft();break}
  case'bmap':S.bmap=!S.bmap;break;
+ case'recall':S.recAll=!S.recAll;break;
  case'pt':S.pt=v;S.confirm=null;render(true);window.scrollTo(0,0);return;
  case'allm':S.allm=!S.allm;break;
  case'addAct':{const e=exById($('#addAct').value);if(e){A.items.push(mkAct(e,target(e,S.gen.goal)));A.cur=A.items.length-1;saveDraft()}break}
