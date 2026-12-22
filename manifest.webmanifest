@@ -1,6 +1,6 @@
 {
-  "name": "Fitness planner",
-  "short_name": "Fitness",
+  "name": "Fitness Maxing",
+  "short_name": "Fitness Maxing",
   "description": "Randomised home workouts, recovery tracking, streaks and badges.",
   "start_url": "./",
   "scope": "./",

@@ -1,4 +1,4 @@
-# Fitness planner
+# Fitness Maxing
 
 A dark-mode fitness and wellness planner for home training with dumbbells, a kettlebell and bodyweight.
 
