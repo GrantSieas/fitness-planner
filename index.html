@@ -178,7 +178,8 @@ nav#tabs a[aria-current=page]{box-shadow:inset 0 2px 0 var(--acc)}
 @media(min-width:900px){body{padding-bottom:48px}nav#tabs a[aria-current=page]{box-shadow:none}main.wrap{max-width:760px}}
 .acts{flex-wrap:nowrap;justify-content:space-between;gap:0}.acts button{padding:6px 4px;font-size:13px;white-space:nowrap}
 .brandline{display:flex;align-items:center;gap:12px}.brandline img{border-radius:10px;flex:none}
-.wordmark{font:400 34px/1.1 Bangers,Impact,sans-serif;letter-spacing:1px;color:#ffd84d;-webkit-text-stroke:5px #1b1420;paint-order:stroke fill;text-shadow:3px 3px 0 #1b1420;transform:rotate(-3deg);white-space:nowrap}
+.wordmark{flex:1;min-width:0;width:100%;height:auto;overflow:visible}
+svg.wordmark text{font:400 50px Bangers,Impact,sans-serif;fill:#ffd84d;stroke:#1b1420;stroke-width:6px;stroke-linejoin:round;paint-order:stroke;filter:drop-shadow(3px 3px 0 #1b1420)}
 .h{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600}
 .h>span+span{font-weight:400}
 .panel,.card,.fig{border-color:transparent}
@@ -611,7 +612,7 @@ function vToday(){
  const detail=d.type==='Strength'?d.groups.join(' · '):['Rest','Active recovery'].includes(d.type)?'Recovery day':d.type==='Cardio'?'Conditioning session':'Mobility and stretching';
  const imp=S.importN?`<div class="panel row between" style="margin-bottom:8px"><p>${S.importN} workout${S.importN>1?'s were':' was'} saved in this browser before you signed in.</p><button data-a="import">Copy to my account</button></div>`:'';
  const done=habits().filter(h=>w.habits&&w.habits[h]).length;
- return imp+`<div class="brandline"><img src="${LOGO}" width="44" height="44" alt=""><span class="wordmark">Fitness Maxing!</span></div><div class="row between" style="flex-wrap:nowrap"><h1>${esc(now.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}))}</h1><a class="d small mute" href="#badges" style="text-decoration:none;min-height:44px;display:flex;align-items:center">LV ${L.l} · ${E.streak}d streak${!E.doneToday&&E.streak?' <span style="color:var(--bad)">&nbsp;at risk</span>':''}</a></div>
+ return imp+`<div class="brandline"><img src="${LOGO}" width="44" height="44" alt=""><svg class="wordmark" viewBox="0 0 300 56" role="img" aria-label="Fitness Maxing!"><text x="6" y="46" textLength="282" lengthAdjust="spacingAndGlyphs" transform="rotate(-3 150 28)">FITNESS MAXING!</text></svg></div><div class="row between" style="flex-wrap:nowrap"><h1>${esc(now.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}))}</h1><a class="d small mute" href="#badges" style="text-decoration:none;min-height:44px;display:flex;align-items:center">LV ${L.l} · ${E.streak}d streak${!E.doneToday&&E.streak?' <span style="color:var(--bad)">&nbsp;at risk</span>':''}</a></div>
  <div class="figs"><a class="fig" href="#checkin"><p class="lbl">Readiness</p><span class="num">${r??'–'}</span></a><a class="fig" href="#badges"><p class="lbl">XP today</p><span class="num">${T.xp}</span><span class="d mute small">/${g}</span></a><a class="fig" href="#progress"><p class="lbl">Sets, week</p><span class="num">${sets}</span></a></div>
  <div class="card"><div class="h"><span>Today’s plan</span><a href="#plan">Edit plan</a></div><h2 style="margin:0">${esc(d.type==='Strength'?dayName(d.groups):d.type)}</h2><p class="small mute" style="margin:2px 0 10px">${esc(detail)}</p>
   ${planLow.length?`<p style="margin-bottom:8px"><span class="tag a">Still recovering: ${esc(planLow.join(', '))}</span></p>`:''}${S.active?'<button class="pri" data-a="goWork">Continue workout</button>':`<button class="pri" data-a="genToday">${d.type==='Rest'?'Start a mobility session':'Start workout'}</button>`}</div>
