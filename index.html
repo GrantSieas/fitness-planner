@@ -210,6 +210,12 @@ html,body{width:100%}body{min-height:100vh;min-height:100dvh}
 .set{grid-template-columns:30px 4.4em minmax(0,1fr) minmax(0,1fr) 46px}.set.one{grid-template-columns:30px 4.4em minmax(0,2fr) 46px}
 .set.ed{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) 46px}.set.ed.one{grid-template-columns:36px minmax(0,2fr) 46px}
 @media(min-width:700px){main.v-workout>.card.rep,main.v-train>.card.rep{grid-column:1/-1}main.v-workout>.card.gm,main.v-train>.card.gm{grid-column:1/-1}}
+#alt{position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;z-index:6;align-items:flex-end;justify-content:center}
+#alt .sheet{background:var(--s1);border:1px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-width:480px;max-height:96dvh;overflow:auto;padding:10px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+#alt .bodyw{flex:1;max-width:220px;gap:6px}
+@media(min-width:700px){#alt{align-items:center}#alt .sheet{border-radius:16px}}
+.bodyw.big{margin:0 auto}.tags{margin:10px 0 0;padding-left:22px}.tags li{margin-top:4px}
+.an p{font-size:14px;margin-top:6px}
 </style>
 </head>
 <body>
@@ -226,6 +232,7 @@ html,body{width:100%}body{min-height:100vh;min-height:100dvh}
 <div id="rest" role="status"><span id="restT"></span><button data-a="skipRest">Skip</button></div>
 <div id="toast" role="status"></div>
 <div id="cele" role="dialog" aria-modal="true" aria-labelledby="celeT"></div>
+<div id="alt" role="dialog" aria-modal="true" aria-label="Alternative exercises"></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -605,7 +612,7 @@ const split=list=>list.filter(x=>String(x.r).trim()!==''&&Number(x.r)>0).map(x=>
 const parts=(it,list)=>{const a=split(list),o=Object.assign({},it,{sets:a.filter(x=>!x.wu).map(({w,r})=>({w,r}))}),wu=a.filter(x=>x.wu).map(({w,r})=>({w,r}));if(wu.length)o.wu=wu;else delete o.wu;return o};
 const setNo=(list,j)=>list[j].wu?'W':list.slice(0,j+1).filter(x=>!x.wu).length;
 function mkAct(e,t){const g=suggest(e.id);const ls=lastSet(e.id);return{exId:e.id,name:e.name,p:e.p,s:e.s,m:e.m,target:t.reps,rest:t.rest,sets:lastWu(e.id).map(x=>({w:x.w||'',r:'',hint:x.r,done:false,wu:true})).concat(Array.from({length:t.sets},()=>({w:e.m==='r'&&g&&g.w?g.w:e.m==='r'&&ls&&ls.w?ls.w:e.m==='r'&&e.e==='Kettlebell'?S.set.kb:'',r:'',done:false})))}}
-function start(){const L=S.gen.list.map(it=>{const e=exById(it.exId);return e&&mkAct(e,it)}).filter(Boolean);if(!L.length)return;
+function start(){S.gen.confirmed=null;const L=S.gen.list.map(it=>{const e=exById(it.exId);return e&&mkAct(e,it)}).filter(Boolean);if(!L.length)return;
  const gs=[...new Set(L.map(x=>x.p))];S.active={start:Date.now(),title:S.gen.name||gs.slice(0,3).join(', ')+(gs.length>3?' +':''),items:L,rpe:null,note:''};S.finish=false;saveDraft()}
 function saveWorkout(){const A=S.active,items=A.items.map(it=>parts({exId:it.exId,name:it.name,p:it.p,s:it.s,m:it.m,t:it.target},it.sets.filter(x=>x.done||String(x.r).trim()!==''))).filter(it=>it.sets.length);
  if(!items.length){toast('Enter or tick at least one set first');return}
@@ -636,14 +643,14 @@ const exOptions=()=>usable().filter(canDo).sort((a,b)=>a.name.localeCompare(b.na
 const rcol=p=>p>=85?'var(--mute)':p>=60?'var(--amb)':'var(--bad)';
 const bcol=p=>p>=85?'var(--good)':p>=60?'var(--amb)':'var(--bad)';
 
-function bodySvg(rec,back){const P={};rec.forEach(x=>P[x.m]=x.pct);
- const c=m=>P[m]>=85?'var(--rest)':P[m]>=60?'var(--amb)':'var(--bad)';
- const M=(m,el)=>`<g fill="${c(m)}"><title>${m}: ${P[m]}% recovered</title>${el}</g>`;
+function bodySvg(rec,back,fill,tags){const P={};rec.forEach(x=>P[x.m]=x.pct);
+ const c=fill||(m=>P[m]>=85?'var(--rest)':P[m]>=60?'var(--amb)':'var(--bad)');
+ const M=(m,el)=>`<g fill="${c(m)}"><title>${fill?m:m+': '+P[m]+'% recovered'}</title>${el}</g>`;
  const both=el=>el+`<g transform="matrix(-1 0 0 1 120 0)">${el}</g>`;
  const base=`<g fill="#1c1d21">${both('<ellipse cx="31" cy="76" rx="8.5" ry="17"/><ellipse cx="27" cy="106" rx="6.5" ry="15"/><circle cx="24" cy="126" r="5.5"/><ellipse cx="50" cy="156" rx="11.5" ry="25"/><circle cx="50" cy="180" r="6.5"/><ellipse cx="50" cy="205" rx="8" ry="22"/><ellipse cx="49" cy="231" rx="8" ry="4"/>')}<circle cx="60" cy="20" r="13"/><rect x="54" y="31" width="12" height="10" rx="3"/><path d="M40 40H80L87 50L84 114L76 136H44L36 114L33 50Z"/></g>`;
  const front=M('Shoulders',both('<ellipse cx="37" cy="50" rx="10" ry="9"/>'))+M('Chest',both('<path d="M59 45C50 44 43 46 40 52C38 60 41 67 47 69C52 71 57 69 59 66Z"/>'))+M('Biceps',both('<ellipse cx="31" cy="75" rx="6.5" ry="13"/>'))+M('Core','<rect x="47" y="72" width="26" height="42" rx="7"/>')+M('Quads',both('<ellipse cx="50" cy="155" rx="9.5" ry="20"/>'))+M('Calves',both('<ellipse cx="50" cy="205" rx="6.5" ry="17"/>'))+'<path d="M60 74V112M48 86H72M48 99H72" stroke="#0b0b0c" stroke-width="1.6"/>';
  const rear=M('Back','<path d="M47 39H73L82 49C84 65 80 85 73 102L60 109L47 102C40 85 36 65 38 49Z"/>')+M('Shoulders',both('<ellipse cx="37" cy="50" rx="10" ry="9"/>'))+M('Triceps',both('<ellipse cx="31" cy="75" rx="6.5" ry="13"/>'))+M('Glutes',both('<ellipse cx="52.5" cy="125" rx="9" ry="11"/>'))+M('Hamstrings',both('<ellipse cx="50" cy="158" rx="9.5" ry="19"/>'))+M('Calves',both('<ellipse cx="50" cy="203" rx="7.5" ry="17"/>'))+'<path d="M60 42V106" stroke="#0b0b0c" stroke-width="1.6"/>';
- return`<figure><svg viewBox="0 0 120 240" width="100%" role="img" aria-label="${back?'Back':'Front'} of body, muscles shaded by recovery">${base}${back?rear:front}</svg><figcaption class="small mute">${back?'Back':'Front'}</figcaption></figure>`}
+ return`<figure><svg viewBox="0 0 120 240" width="100%" role="img" aria-label="${back?'Back':'Front'} of body, ${fill?'worked muscles highlighted':'muscles shaded by recovery'}">${base}${back?rear:front}${tags||''}</svg><figcaption class="small mute">${back?'Back':'Front'}</figcaption></figure>`}
 
 const LOGO='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODgiIGhlaWdodD0iODgiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDUxMiA1MTIiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzI2MzAzZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI2UzYTUzYyIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiBmaWxsPSIjMzQ1MDZlIi8+PHBhdGggZD0iTTI1NiAyNzBMNjg2LDI3MEw2NzcuNzM3NjcwNTczMzg5MSwzNTMuODg4ODM4NDY2OTM1MVoiIGZpbGw9IiMzYjU5NzkiLz48cGF0aCBkPSJNMjU2IDI3MEw2NTMuMjY4MTk4OTc5ODUzMyw0MzQuNTUzODc1OTE2OTg4Nkw2MTMuNTMxOTMzMjkwMDk0NSw1MDguODk1MjAwMTk4NDI4OTRaIiBmaWxsPSIjM2I1OTc5Ii8+PHBhdGggZD0iTTI1NiAyNzBMNTYwLjA1NTkxNTkxMDIxNTQsNTc0LjA1NTkxNTkxMDIxNTRMNDk0Ljg5NTIwMDE5ODQyOSw2MjcuNTMxOTMzMjkwMDk0NVoiIGZpbGw9IiMzYjU5NzkiLz48cGF0aCBkPSJNMjU2IDI3MEw0MjAuNTUzODc1OTE2OTg4NjYsNjY3LjI2ODE5ODk3OTg1MzNMMzM5Ljg4ODgzODQ2NjkzNTE3LDY5MS43Mzc2NzA1NzMzODkxWiIgZmlsbD0iIzNiNTk3OSIvPjxwYXRoIGQ9Ik0yNTYgMjcwTDI1Niw3MDBMMTcyLjExMTE2MTUzMzA2NDksNjkxLjczNzY3MDU3MzM4OTFaIiBmaWxsPSIjM2I1OTc5Ii8+PHBhdGggZD0iTTI1NiAyNzBMOTEuNDQ2MTI0MDgzMDExNDMsNjY3LjI2ODE5ODk3OTg1MzNMMTcuMTA0Nzk5ODAxNTcxMTQ3LDYyNy41MzE5MzMyOTAwOTQ1WiIgZmlsbD0iIzNiNTk3OSIvPjxwYXRoIGQ9Ik0yNTYgMjcwTC00OC4wNTU5MTU5MTAyMTUzOSw1NzQuMDU1OTE1OTEwMjE1NEwtMTAxLjUzMTkzMzI5MDA5NDUxLDUwOC44OTUyMDAxOTg0Mjg5NFoiIGZpbGw9IiMzYjU5NzkiLz48cGF0aCBkPSJNMjU2IDI3MEwtMTQxLjI2ODE5ODk3OTg1MzMsNDM0LjU1Mzg3NTkxNjk4ODY2TC0xNjUuNzM3NjcwNTczMzg5MSwzNTMuODg4ODM4NDY2OTM1M1oiIGZpbGw9IiMzYjU5NzkiLz48cGF0aCBkPSJNMjU2IDI3MEwtMTc0LDI3MC4wMDAwMDAwMDAwMDAwNkwtMTY1LjczNzY3MDU3MzM4OTEsMTg2LjExMTE2MTUzMzA2NDhaIiBmaWxsPSIjM2I1OTc5Ii8+PHBhdGggZD0iTTI1NiAyNzBMLTE0MS4yNjgxOTg5Nzk4NTMzNywxMDUuNDQ2MTI0MDgzMDExNDVMLTEwMS41MzE5MzMyOTAwOTQ1NywzMS4xMDQ3OTk4MDE1NzExNDdaIiBmaWxsPSIjM2I1OTc5Ii8+PHBhdGggZD0iTTI1NiAyNzBMLTQ4LjA1NTkxNTkxMDIxNTUwNCwtMzQuMDU1OTE1OTEwMjE1MzlMMTcuMTA0Nzk5ODAxNTcxMDYyLC04Ny41MzE5MzMyOTAwOTQ0NloiIGZpbGw9IiMzYjU5NzkiLz48cGF0aCBkPSJNMjU2IDI3MEw5MS40NDYxMjQwODMwMTExNCwtMTI3LjI2ODE5ODk3OTg1MzJMMTcyLjExMTE2MTUzMzA2NDY2LC0xNTEuNzM3NjcwNTczMzg5MDRaIiBmaWxsPSIjM2I1OTc5Ii8+PHBhdGggZD0iTTI1NiAyNzBMMjU1Ljk5OTk5OTk5OTk5OTkxLC0xNjBMMzM5Ljg4ODgzODQ2NjkzNTE3LC0xNTEuNzM3NjcwNTczMzg5MVoiIGZpbGw9IiMzYjU5NzkiLz48cGF0aCBkPSJNMjU2IDI3MEw0MjAuNTUzODc1OTE2OTg4NywtMTI3LjI2ODE5ODk3OTg1MzI1TDQ5NC44OTUyMDAxOTg0MjkxNywtODcuNTMxOTMzMjkwMDk0MzRaIiBmaWxsPSIjM2I1OTc5Ii8+PHBhdGggZD0iTTI1NiAyNzBMNTYwLjA1NTkxNTkxMDIxNTQsLTM0LjA1NTkxNTkxMDIxNTUwNEw2MTMuNTMxOTMzMjkwMDk0NSwzMS4xMDQ3OTk4MDE1NzEwNjJaIiBmaWxsPSIjM2I1OTc5Ii8+PHBhdGggZD0iTTI1NiAyNzBMNjUzLjI2ODE5ODk3OTg1MzIsMTA1LjQ0NjEyNDA4MzAxMTE0TDY3Ny43Mzc2NzA1NzMzODkxLDE4Ni4xMTExNjE1MzMwNjQ2NloiIGZpbGw9IiMzYjU5NzkiLz48cGF0aCBkPSJNMjIyIDMyMEMyMTIgMzQ2IDE5MiAzNTQgMTcwIDM0OEMxNTIgMzE4IDEyNCAzMTYgMTEyIDMzMEMxMDggMjk4IDExMiAyNjAgMTI0IDIyOEw2OCAyMjhDNTQgMjcyIDQwIDMzMCA1MCAzNzJDNjAgNDE0IDEwOCA0MTggMTYyIDQwMkMxNzAgNDQwIDE3NCA0ODAgMTc2IDU0MEgzMzZDMzM4IDQ4MCAzNDIgNDQwIDM1MCA0MDJDNDA0IDQxOCA0NTIgNDE0IDQ2MiAzNzJDNDcyIDMzMCA0NTggMjcyIDQ0NCAyMjhMMzg4IDIyOEM0MDAgMjYwIDQwNCAyOTggNDAwIDMzMEMzODggMzE2IDM2MCAzMTggMzQyIDM0OEMzMjAgMzU0IDMwMCAzNDYgMjkwIDMyMFoiIGZpbGw9IiNmNGE2NzUiIHN0cm9rZT0iIzFiMTQyMCIgc3Ryb2tlLXdpZHRoPSIxMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CjxwYXRoIGQ9Ik0xMTIgMzI4cS0xMCAyMiA2IDQwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjE0MjAiIHN0cm9rZS13aWR0aD0iMTEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHRyYW5zZm9ybT0ibWF0cml4KC0xIDAgMCAxIDUxMiAwKSI+PHBhdGggZD0iTTExMiAzMjhxLTEwIDIyIDYgNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFiMTQyMCIgc3Ryb2tlLXdpZHRoPSIxMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPjxwYXRoIGQ9Ik02MiAyMzJDNDAgMjIwIDQwIDE4MCA2MiAxNjhDODIgMTU2IDEyNCAxNjAgMTM0IDE4MEMxNDQgMjAwIDEzOCAyMjQgMTIyIDIzNFoiIGZpbGw9IiNmNGE2NzUiIHN0cm9rZT0iIzFiMTQyMCIgc3Ryb2tlLXdpZHRoPSIxMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTc0IDE5NnEyMiAxMCA0NiAwIiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjE0MjAiIHN0cm9rZS13aWR0aD0iMTEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHRyYW5zZm9ybT0ibWF0cml4KC0xIDAgMCAxIDUxMiAwKSI+PHBhdGggZD0iTTYyIDIzMkM0MCAyMjAgNDAgMTgwIDYyIDE2OEM4MiAxNTYgMTI0IDE2MCAxMzQgMTgwQzE0NCAyMDAgMTM4IDIyNCAxMjIgMjM0WiIgZmlsbD0iI2Y0YTY3NSIgc3Ryb2tlPSIjMWIxNDIwIiBzdHJva2Utd2lkdGg9IjExIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNNzQgMTk2cTIyIDEwIDQ2IDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFiMTQyMCIgc3Ryb2tlLXdpZHRoPSIxMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9nPgo8cGF0aCBkPSJNMTk2IDM1MEMyMDYgMzk4IDIyOCA0MTggMjU2IDQxOFMzMDYgMzk4IDMxNiAzNTBMMzM0IDM1NkMzMzAgMzkyIDM0MCA0MjAgMzQ2IDQ0MEwzMzggNTQwSDE3NEwxNjYgNDQwQzE3MiA0MjAgMTgyIDM5MiAxNzggMzU2WiIgZmlsbD0iI2U4Nzk1YSIgc3Ryb2tlPSIjMWIxNDIwIiBzdHJva2Utd2lkdGg9IjExIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPGcgZmlsbD0iI2ZmZTI3YSIgc3Ryb2tlPSIjMWIxNDIwIiBzdHJva2Utd2lkdGg9IjIyIj48Y2lyY2xlIGN4PSIxODYiIGN5PSIxMjAiIHI9IjM4Ii8+PGNpcmNsZSBjeD0iMjIwIiBjeT0iOTIiIHI9IjQyIi8+PGNpcmNsZSBjeD0iMjY2IiBjeT0iODIiIHI9IjQ0Ii8+PGNpcmNsZSBjeD0iMzEwIiBjeT0iOTYiIHI9IjQwIi8+PGNpcmNsZSBjeD0iMzM2IiBjeT0iMTI4IiByPSIzNCIvPjxjaXJjbGUgY3g9IjE3OCIgY3k9IjE1NiIgcj0iMjgiLz48Y2lyY2xlIGN4PSIzNDAiIGN5PSIxNjYiIHI9IjI2Ii8+PC9nPjxnIGZpbGw9IiNmZmUyN2EiPjxjaXJjbGUgY3g9IjE4NiIgY3k9IjEyMCIgcj0iMzgiLz48Y2lyY2xlIGN4PSIyMjAiIGN5PSI5MiIgcj0iNDIiLz48Y2lyY2xlIGN4PSIyNjYiIGN5PSI4MiIgcj0iNDQiLz48Y2lyY2xlIGN4PSIzMTAiIGN5PSI5NiIgcj0iNDAiLz48Y2lyY2xlIGN4PSIzMzYiIGN5PSIxMjgiIHI9IjM0Ii8+PGNpcmNsZSBjeD0iMTc4IiBjeT0iMTU2IiByPSIyOCIvPjxjaXJjbGUgY3g9IjM0MCIgY3k9IjE2NiIgcj0iMjYiLz48L2c+CjxjaXJjbGUgY3g9IjE3OCIgY3k9IjIxNiIgcj0iMTgiIGZpbGw9IiNmNGE2NzUiIHN0cm9rZT0iIzFiMTQyMCIgc3Ryb2tlLXdpZHRoPSIxMSIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PGNpcmNsZSBjeD0iMzM0IiBjeT0iMjE2IiByPSIxOCIgZmlsbD0iI2Y0YTY3NSIgc3Ryb2tlPSIjMWIxNDIwIiBzdHJva2Utd2lkdGg9IjExIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTE4NCAxNjBIMzI4VjI1MkMzMjggMzAwIDI5NiAzMjYgMjU2IDMyNlMxODQgMzAwIDE4NCAyNTJaIiBmaWxsPSIjZjRhNjc1IiBzdHJva2U9IiMxYjE0MjAiIHN0cm9rZS13aWR0aD0iMTEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNMTgwIDE0NnE3Ni0xOCAxNTIgMHYzMHEtNzYtMTYtMTUyIDB6IiBmaWxsPSIjNGNjM2IwIiBzdHJva2U9IiMxYjE0MjAiIHN0cm9rZS13aWR0aD0iMTEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNMTk4IDE5OEwxODIgMjA0TTMxNCAxOThMMzMwIDIwNE0yMzYgMTk2cTIwLTEyIDQwIDBNMjM0IDE5MGg0NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWIxNDIwIiBzdHJva2Utd2lkdGg9IjExIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTE5NiAxOTJDMjEyIDE4NiAyMzYgMTg4IDI0NiAxOTZDMjUwIDIxMCAyNDIgMjM2IDIyNCAyNDRDMjA0IDI0OCAxOTIgMjI2IDE5NiAxOTJaIiBmaWxsPSJ1cmwoI2cpIiBzdHJva2U9IiMxYjE0MjAiIHN0cm9rZS13aWR0aD0iMTEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxnIHRyYW5zZm9ybT0ibWF0cml4KC0xIDAgMCAxIDUxMiAwKSI+PHBhdGggZD0iTTE5NiAxOTJDMjEyIDE4NiAyMzYgMTg4IDI0NiAxOTZDMjUwIDIxMCAyNDIgMjM2IDIyNCAyNDRDMjA0IDI0OCAxOTIgMjI2IDE5NiAxOTJaIiBmaWxsPSJ1cmwoI2cpIiBzdHJva2U9IiMxYjE0MjAiIHN0cm9rZS13aWR0aD0iMTEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvZz4KPHBhdGggZD0iTTIwNiAyMTRxMi0xMyAxOC0xN00yNzggMjA4cTQtMTEgMTgtMTIiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiIG9wYWNpdHk9Ii44NSIvPgo8cGF0aCBkPSJNMjE2IDI3OHE0MCA0MCA4Mi0yeiIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMWIxNDIwIiBzdHJva2Utd2lkdGg9IjExIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPHBhdGggZD0iTTI1NiAyNTBDMjM2IDIzNiAyMTQgMjUwIDIwNiAyNjRDMTk0IDI3MCAxODQgMjY0IDE4NCAyNTJDMTc0IDI4NCAyMDggMjk2IDIzMiAyODBDMjQ0IDI3NiAyNTIgMjcwIDI1NiAyNjZDMjYwIDI3MCAyNjggMjc2IDI4MCAyODBDMzA0IDI5NiAzMzggMjg0IDMyOCAyNTJDMzI4IDI2NCAzMTggMjcwIDMwNiAyNjRDMjk4IDI1MCAyNzYgMjM2IDI1NiAyNTBaIiBmaWxsPSIjZmZlMjdhIiBzdHJva2U9IiMxYjE0MjAiIHN0cm9rZS13aWR0aD0iMTEiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgo8cGF0aCBkPSJNMjQ4IDIyOHEtNiAxOCAxMCAxOCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWIxNDIwIiBzdHJva2Utd2lkdGg9IjExIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=';
 const weekGoal=()=>S.set.weekGoal||Math.min(6,Math.max(2,plan().filter(d=>d.type==='Strength'||d.type==='Cardio').length));
@@ -718,6 +725,74 @@ function repCard(){const saved=routines(),seen=new Set(saved.map(r=>r.items.map(
  const names=items=>items.map(i=>(exById(i.exId)||{}).name).filter(Boolean).join(', ');
  return`<div class="card rep"><div class="h"><span>Repeat a workout</span></div>${saved.map(r=>row('★ '+r.name,names(r.items),'rtGo',r.id,S.confirm==='rtx:'+r.id?`<button class="warn" data-a="rtDel" data-v="${esc(r.id)}">Remove</button>`:`<button class="ib ghost" data-a="rtAsk" data-v="${esc(r.id)}" aria-label="Remove saved workout ${esc(r.name)}">${ico('x',18)}</button>`)).join('')}
  ${rec.map(l=>row(l.title,fmtD(l.date)+' · '+names(l.items),'logGo',l.id)).join('')}</div>`}
+const MFILL={2:'var(--acc)',1:'#2b4a75',0:'var(--rest)'};
+const lvlFill=list=>{const L={};list.forEach(e=>{L[e.p]=2;(e.s||[]).forEach(m=>{if(!L[m])L[m]=1})});return m=>MFILL[L[m]||0]};
+const mapKey=a=>`<p class="small mute" style="text-align:center"><i class="lg" style="background:var(--acc)"></i>${a} &nbsp; <i class="lg" style="background:#2b4a75"></i>Helping</p>`;
+const SPOT={f:{Shoulders:[37,50],Chest:[60,56],Biceps:[31,76],Core:[60,93],Quads:[50,153],Calves:[50,205]},b:{Back:[60,70],Triceps:[31,76],Glutes:[60,125],Hamstrings:[50,160]}};
+function tagMarks(ex,side){const by={};ex.forEach((e,i)=>(by[e.p]=by[e.p]||[]).push(i+1));
+ return Object.entries(SPOT[side]).filter(([m])=>by[m]).map(([m,[x,y]])=>{const t=by[m].join(','),w=Math.max(13,t.length*5+6);return`<g><rect x="${x-w/2}" y="${y-6.5}" width="${w}" height="13" rx="6.5" fill="#fff"/><text x="${x}" y="${y+3}" text-anchor="middle" style="fill:#0d0f12;font:700 8.5px var(--f)">${t}</text></g>`}).join('')}
+function projected(ex){const rec=recovery(),f=lvlFill(ex),whole=ex.map((e,i)=>MUS.includes(e.p)?null:i+1).filter(Boolean);
+ return`<div class="card"><div class="h"><span>Projected workout map</span></div><div class="bodyw big">${bodySvg(rec,0,f,tagMarks(ex,'f'))}${bodySvg(rec,1,f,tagMarks(ex,'b'))}</div>${mapKey('Main target')}
+ <ol class="tags">${ex.map(e=>`<li><b>${esc(e.name)}</b> <span class="mute small">${esc(e.p)}${e.s.length?', helped by '+esc(e.s.join(', ')):''}</span></li>`).join('')}</ol>
+ ${whole.length?`<p class="small mute">Number${whole.length>1?'s':''} ${whole.join(', ')} work${whole.length>1?'':'s'} the whole body, so there is no tag on the map.</p>`:''}</div>`}
+
+/* ---------- alternatives ---------- */
+function alternatives(e,taken){const rec=recent(14),done=new Set(S.logs.flatMap(l=>l.items.map(i=>i.exId)));
+ const all=usable().filter(x=>x.id!==e.id&&!taken.includes(x.id)&&canDo(x)).map(x=>{const same=x.p===e.p,helps=e.s.includes(x.p),back=x.s.includes(e.p),shared=x.s.filter(m=>e.s.includes(m));
+  if(!same&&!helps&&!back)return null;const score=(same?5:helps?2.5:2)+shared.length+(rec.has(x.id)?0:1)+(x.m===e.m?.5:0)+Math.random();
+  let why=same?`Same main muscle (${x.p})`+(shared.length?`, and also uses ${shared.join(', ')}`:x.s.length?`, with help from ${x.s.join(', ')}`:''):helps?`Targets ${x.p}, which ${e.name} uses as a helper`:`Targets ${x.p} and still works ${e.p}`;
+  why+=!done.has(x.id)?'. New to you.':!rec.has(x.id)?'. Not done in the last 2 weeks.':'. You have done this recently.';
+  return{x,same,score,why}}).filter(Boolean).sort((a,b)=>b.score-a.score);
+ const same=all.filter(a=>a.same),assoc=all.filter(a=>!a.same),out=same.slice(0,assoc.length?2:3).concat(assoc.slice(0,1));
+ all.forEach(a=>{if(out.length<3&&!out.includes(a))out.push(a)});return out}
+function openAlt(mode,i){const it=(mode==='act'?S.active.items:S.gen.list)[i],e=exById(it.exId);if(!e)return;
+ const list=alternatives(e,(mode==='act'?S.active.items:S.gen.list).map(x=>x.exId));if(!list.length){toast('No other suitable exercises with your equipment');return}
+ S.alt={mode,i,from:e.name,list,k:0};drawAlt();$('#alt [data-a=altUse]').focus()}
+function drawAlt(){const A=S.alt,d=$('#alt');if(!A){d.style.display='none';d.innerHTML='';return}
+ const a=A.list[A.k],e=a.x,f=lvlFill([e]),rec=recovery(),r=rec.find(x=>x.m===e.p),g=suggest(e.id);
+ d.innerHTML=`<div class="sheet"><div class="row between" style="flex-wrap:nowrap"><p class="small mute">Swap ${esc(A.from)}</p><button class="ghost" data-a="altClose">Cancel</button></div>
+ <div class="seg">${A.list.map((_,k)=>`<button aria-pressed="${A.k===k}" data-a="altTab" data-v="${k}">Option ${k+1}</button>`).join('')}</div>
+ <h2 style="margin:12px 0 2px">${esc(e.name)}</h2><p class="small mute">${esc(e.p)} · ${esc(eqTxt(e))}</p><p style="margin-top:8px">${esc(a.why)}</p>
+ ${g?`<p class="aim">Aim for ${esc(aimTxt(g,e.m))}</p>`:''}${r&&r.pct<85?`<p class="small" style="color:${rcol(r.pct)};margin-top:4px">${esc(e.p)} is ${r.pct}% recovered.</p>`:''}
+ <div class="row" style="flex-wrap:nowrap;justify-content:center;margin-top:8px"><button class="ib ghost" data-a="altStep" data-v="-1" aria-label="Previous option">‹</button><div class="bodyw">${bodySvg(rec,0,f)}${bodySvg(rec,1,f)}</div><button class="ib ghost" data-a="altStep" data-v="1" aria-label="Next option">›</button></div>${mapKey('Main')}
+ <button class="pri" data-a="altUse" style="margin-top:12px">Use this exercise</button></div>`;d.style.display='flex'}
+function useAlt(){const A=S.alt,e=A.list[A.k].x;
+ if(A.mode==='act'){if(!S.active)return;S.active.items[A.i]=mkAct(e,target(e,S.gen.goal))}else S.gen.list[A.i]=item(e);
+ S.alt=null;drawAlt();saveDraft();render(true);toast('Swapped to '+e.name)}
+
+/* ---------- plan review ---------- */
+const planSig=()=>S.gen.goal+'|'+S.gen.list.map(x=>x.exId+':'+x.sets).join();
+function analyse(){const list=S.gen.list.map(it=>({it,e:exById(it.exId)})).filter(x=>x.e),ex=list.map(x=>x.e),direct={},help={};
+ list.forEach(({it,e})=>{if(e.m==='m')return;direct[e.p]=(direct[e.p]||0)+it.sets;e.s.forEach(m=>help[m]=(help[m]||0)+it.sets*.5)});
+ const sets=list.reduce((a,x)=>a+(x.e.m==='m'?0:x.it.sets),0),mus=MUS.filter(m=>direct[m]),cov=[],goal=[],rec=[],hist=[];
+ cov.push(mus.length?`Directly trains ${mus.map(m=>`${m} (${direct[m]} sets)`).join(', ')}.`:'No direct muscle work: this is a conditioning or mobility session.');
+ const only=Object.keys(help).filter(m=>!direct[m]);if(only.length)cov.push(`${only.join(', ')} only work${only.length>1?'':'s'} as ${only.length>1?'helpers':'a helper'}.`);
+ const missed=genGroups().filter(g=>MUS.includes(g)&&!direct[g]);if(missed.length)cov.push(`You picked ${missed.join(', ')}, but no exercise targets ${missed.length>1?'them':'it'} directly.`);
+ mus.filter(m=>direct[m]>12).forEach(m=>cov.push(`${direct[m]} sets for ${m} is a lot for one session. Later sets tend to add less.`));
+ const push=['Chest','Shoulders','Triceps'].reduce((a,m)=>a+(direct[m]||0),0),pull=['Back','Biceps'].reduce((a,m)=>a+(direct[m]||0),0);
+ if(push&&pull&&Math.max(push,pull)>=2*Math.min(push,pull))cov.push(`Leans towards ${push>pull?'pushing':'pulling'}: ${push} push sets to ${pull} pull sets.`);
+ const G=S.gen.goal;
+ if(sets){goal.push(G==='Strength'?`Set up for strength: ${sets} sets, low reps and long rests. Use the heaviest load you can control.`:G==='Endurance'?`Set up for muscular endurance: ${sets} sets, higher reps and short rests.`:`Set up for muscle growth: ${sets} sets of moderate to high reps. Finish most sets with 1 to 3 reps left in reserve.`);
+  if(G==='Strength'){const lim=ex.filter(e=>e.e==='Bodyweight'||e.e==='Kettlebell'||(e.e.startsWith('Dumbbell')&&maxDb()&&(suggest(e.id)||{}).w>=maxDb()));if(lim.length)goal.push(`${lim.map(e=>e.name).join(', ')}: the load is limited, so ${lim.length>1?'these build':'this builds'} more muscle than maximal strength.`)}}
+ const wk={};S.logs.filter(l=>l.ts>Date.now()-7*864e5).forEach(l=>l.items.forEach(i=>wk[i.p]=(wk[i.p]||0)+i.sets.length));
+ mus.forEach(m=>{const t=(wk[m]||0)+direct[m];goal.push(`${m}: ${t} sets in 7 days with this session, ${t<10?'below':t>20?'above':'within'} the common 10 to 20 guide.`)});
+ const R={};recovery().forEach(x=>R[x.m]=x.pct);const tired=mus.filter(m=>R[m]<60),near=mus.filter(m=>R[m]>=60&&R[m]<85);
+ if(tired.length)rec.push(`Still recovering: ${tired.map(m=>`${m} (${R[m]}%)`).join(', ')}. Consider swapping or going lighter.`);
+ if(near.length)rec.push(`Nearly recovered: ${near.map(m=>`${m} (${R[m]}%)`).join(', ')}.`);
+ if(!tired.length&&!near.length)rec.push('Every muscle you are targeting is ready.');
+ const rd=readiness(todayW());if(rd!=null&&rd<50)rec.push('Your readiness check-in is low today, so keep effort moderate.');
+ list.forEach(({e})=>{const pts=S.logs.filter(l=>l.items.some(i=>i.exId===e.id&&i.sets.length)).sort((a,b)=>a.ts-b.ts).map(l=>Math.max(...l.items.find(i=>i.exId===e.id).sets.map(x=>score(x,e.m))));
+  let t;if(!pts.length)t='new to you, so start light and find your level';else if(pts.length<3)t=`${pts.length} session${pts.length>1?'s':''} so far, too few to show a trend`;
+  else{const last=pts[pts.length-1],was=pts[pts.length-3],c=was?Math.round((last-was)/was*100):0;t=c>1?`improving, up ${c}% over your last 3 sessions`:c<-1?`down ${-c}% over your last 3 sessions, so check effort and recovery`:'level over your last 3 sessions. Try an extra rep, slower lowering or an alternative'}
+  hist.push(`${e.name}: ${t}.`)});
+ if(S.logs.some(l=>l.ts<Date.now()-14*864e5)){const seen=new Set(S.logs.filter(l=>l.ts>Date.now()-14*864e5).flatMap(l=>l.items.map(i=>i.p))),gap=MUS.filter(m=>!seen.has(m)&&!direct[m]);if(gap.length)hist.push(`Not trained in 2 weeks and not in this plan: ${gap.join(', ')}.`)}
+ return{ex,sections:[['What it covers',cov],['Growth and strength',goal],['Recovery',rec],['Your history',hist]]}}
+function vReview(){const A=analyse(),ok=S.gen.confirmed===planSig();
+ return`<div class="row between"><h1>${ok?'Plan confirmed':'Review plan'}</h1><a class="small mute" href="#workout">Edit plan</a></div>
+ ${ok?projected(A.ex):''}
+ ${A.sections.map(([t,l])=>l.length?`<div class="card an"><div class="h"><span>${t}</span></div>${l.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:'').join('')}
+ <p class="small mute" style="margin-top:8px">Based on training rules and your own logs. It is a guide, not a diagnosis or coaching.</p>
+ <div class="sticky">${ok?'<button class="pri" data-a="start">Start workout</button>':'<button class="pri" data-a="confirmPlan">Confirm plan</button>'}</div>`}
 function vGen(){
  const gs=genGroups(),list=S.gen.list,P={};recovery().forEach(x=>P[x.m]=x.pct);
  const mins=Math.round(list.reduce((a,it)=>{const e=exById(it.exId);return a+(e&&e.m==='m'?20:it.sets*(40+it.rest)/60)},0)),rd=readiness(todayW());
@@ -731,7 +806,7 @@ function vGen(){
    return`<div class="row" style="flex-wrap:nowrap;gap:4px;align-items:start"><div style="flex:1"><h3>${esc(e.name)}</h3><p class="small mute" style="margin-top:4px">${it.sets} × ${esc(it.reps)} ${MEAS[e.m]} · ${esc(e.p)} · ${esc(eqTxt(e))}</p>${(g=>g?`<p class="aim">Aim for ${esc(aimTxt(g,e.m))}${ls?`<span class="mute">, last time ${esc(setTxt(ls,e.m))}</span>`:''}</p>`:'')(suggest(e.id))}</div>
    <button class="ib ghost" data-a="reroll" data-i="${i}" aria-label="Swap ${esc(e.name)}">${ico('swap')}</button><button class="ib ghost" data-a="rmGen" data-i="${i}" aria-label="Remove ${esc(e.name)}">${ico('x')}</button></div>`}).join('')}</div>`:`<p class="empty">${gs.length?'Press Shuffle all to pick exercises.':'Choose at least one muscle group.'}</p>`}
   ${picker()}</div>
- ${list.length?'<div class="sticky"><button class="pri" data-a="start">Start workout</button></div>':''}`}
+ ${list.length?'<div class="sticky"><button class="pri" data-a="review">Review plan</button></div>':''}`}
 
 function vActive(){
  const A=S.active,n=A.items.length,mins=Math.floor((Date.now()-A.start)/6e4);
@@ -944,8 +1019,8 @@ function celebrate(b,lid,A){const a=snap(),prs=a.E.prs[lid]||[],nb=newBadges(b,a
  <button class="pri" style="margin-top:30px" data-a="celeOk">Continue</button></div>`;
  $('#toast').style.display='none';$('#cele').style.display='block';$('#cele button').focus()}
 
-const VIEWS={checkin:vCheck,edit:vEdit,today:vToday,workout:vWork,train:vWork,progress:vProgress,badges:vBadges,you:vBadges,plan:vPlan,library:vLib,settings:vSet};
-const TABMAP={checkin:'today',edit:'progress',today:'today',workout:'train',train:'train',progress:'progress',badges:'you',you:'you',plan:'you',library:'you',settings:'you'};
+const VIEWS={review:vReview,checkin:vCheck,edit:vEdit,today:vToday,workout:vWork,train:vWork,progress:vProgress,badges:vBadges,you:vBadges,plan:vPlan,library:vLib,settings:vSet};
+const TABMAP={review:'train',checkin:'today',edit:'progress',today:'today',workout:'train',train:'train',progress:'progress',badges:'you',you:'you',plan:'you',library:'you',settings:'you'};
 function render(force){
  const v=$('#view'),a=document.activeElement;
  if(!force&&a&&v.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pending=true;return}
@@ -1001,16 +1076,21 @@ document.addEventListener('click',ev=>{
  case'expFile':{const u=URL.createObjectURL(new Blob([backupJSON()],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download='fitness-planner-backup-'+ymd(new Date())+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
  case'impPaste':{const t=$('#impTxt').value.trim();if(!t){toast('Paste a backup first');return}importData(t);return}
  case'gen':generate();break;
- case'reroll':{const it=S.gen.list[i],e=exById(it.exId),n=pick(e.p,S.gen.list.map(x=>x.exId));if(n)S.gen.list[i]=item(n);else toast('No other '+e.p.toLowerCase()+' exercises with this equipment');saveDraft();break}
+ case'reroll':openAlt('gen',i);return;
  case'rmGen':S.gen.list.splice(i,1);saveDraft();break;
  case'addGen':{const id=$('#addSel').value,e=exById(id);if(e){S.gen.list.push(item(e));saveDraft()}break}
- case'start':start();break;
+ case'start':start();location.hash='workout';return;
+ case'review':location.hash='review';return;
+ case'confirmPlan':S.gen.confirmed=planSig();saveDraft();render(true);window.scrollTo(0,0);return;
+ case'altTab':S.alt.k=+v;drawAlt();return;
+ case'altStep':S.alt.k=(S.alt.k+ +v+S.alt.list.length)%S.alt.list.length;drawAlt();return;
+ case'altClose':S.alt=null;drawAlt();return;
+ case'altUse':useAlt();return;
  case'done':{const x=A.items[i].sets[j],g=suggest(A.items[i].exId);if(!x.done&&String(x.r).trim()===''){if(x.wu){if(!x.hint){toast('Enter the warm-up '+MEAS[A.items[i].m]+' first');return}x.r=x.hint}else if(!g){toast('Enter the '+MEAS[A.items[i].m]+' first');return}else x.r=g.r}}A.items[i].sets[j].done=!A.items[i].sets[j].done;if(A.items[i].sets[j].done)startRest(A.items[i].rest);saveDraft();break;
  case'addSet':{const s=A.items[i].sets;s.push({w:s.length?s[s.length-1].w:'',r:'',done:false});saveDraft();break}
  case'rmSet':A.items[i].sets.pop();saveDraft();break;
  case'rmAct':A.items.splice(i,1);saveDraft();break;
- case'swapAct':{const it=A.items[i];if(it.sets.some(x=>x.done||String(x.r).trim()!=='')){toast('This exercise has logged sets. Add another instead.');return}
-  const e=pick(it.p,A.items.map(x=>x.exId));if(!e){toast('No other '+it.p.toLowerCase()+' exercise with your equipment');return}A.items[i]=mkAct(e,target(e,S.gen.goal));saveDraft();break}
+ case'swapAct':{const it=A.items[i];if(it.sets.some(x=>x.done||String(x.r).trim()!=='')){toast('This exercise has logged sets. Add another instead.');return}openAlt('act',i);return}
  case'bmap':S.bmap=!S.bmap;break;
  case'recall':S.recAll=!S.recAll;break;
  case'pt':S.pt=v;S.confirm=null;render(true);window.scrollTo(0,0);return;
@@ -1070,9 +1150,9 @@ document.addEventListener('change',ev=>{const t=ev.target,c=t.dataset.c;if(t.id=
  render(true)});
 document.addEventListener('focusin',ev=>{if(ev.target.id==='pkq'&&innerWidth<900)setTimeout(()=>ev.target.scrollIntoView({block:'start'}),250)});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(pending)render()},0));
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&$('#cele').style.display==='block'){$('#cele').style.display='none';return}if(ev.key==='Enter'&&ev.target.id==='newHab'){ev.preventDefault();$('[data-a=addHab]').click()}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.alt){S.alt=null;drawAlt();return}if(ev.key==='Escape'&&$('#cele').style.display==='block'){$('#cele').style.display='none';return}if(ev.key==='Enter'&&ev.target.id==='newHab'){ev.preventDefault();$('[data-a=addHab]').click()}});
 
-function route(){let h=location.hash.slice(1);if(h==='edit'&&!S.edit)h='progress';if(h!=='edit'){S.edit=null}else S.pk={q:'',newOpen:false};S.tab=VIEWS[h]?h:'today';S.confirm=null;S.pk.newOpen=false;render(true);window.scrollTo(0,0)}
+function route(){let h=location.hash.slice(1);S.alt=null;drawAlt();if(h==='review'&&(!S.gen.list.length||S.active))h='workout';if(h==='edit'&&!S.edit)h='progress';if(h!=='edit'){S.edit=null}else S.pk={q:'',newOpen:false};S.tab=VIEWS[h]?h:'today';S.confirm=null;S.pk.newOpen=false;render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function boot(d){loadLocal();if(HOSTED){try{if(navigator.serviceWorker&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}delete S.gen.equip;S.gen.list=(S.gen.list||[]).filter(it=>{const x=exById(it.exId);return x&&canDo(x)});if(d&&d.active!==undefined){S.active=d.active;if(d.gen)S.gen=Object.assign(S.gen,d.gen)}
  window.claude?.hot?.snapshot?.(()=>({active:S.active,gen:S.gen}));route();runTick();connect()}
