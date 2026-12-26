@@ -1,5 +1,5 @@
 // Offline support: app files are served fresh when online and from cache when offline.
-const CACHE = 'fitness-planner-v9';
+const CACHE = 'fitness-planner-v10';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
