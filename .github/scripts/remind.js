@@ -20,7 +20,7 @@ async function main() {
   let setup;
   try { setup = JSON.parse(process.env.REMINDER_SETUP); } catch (e) { throw new Error('REMINDER_SETUP is not a valid setup code. Copy it again from the app.'); }
   const now = Date.now();
-  let last = now - 15 * MIN;
+  let last = now - LATE; // no earlier run recorded: include anything due in the last two hours
   try { last = Number(fs.readFileSync('state/last', 'utf8')) || last; } catch (e) {}
   const messages = process.env.TEST === 'true' ? ['Test reminder. Notifications are working!'] : due(setup, Math.max(last, now - LATE), now);
   if (messages.length) {
