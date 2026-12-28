@@ -17,7 +17,8 @@ A dark-mode fitness and wellness planner for home training with dumbbells, a ket
 
 ## Your data
 
-Everything is stored on your device only (browser storage). Nothing is sent anywhere.
+Workouts, food and check-ins are stored on your device only (browser storage).
+If you turn on reminders, your reminder messages, times and notification address are saved in this repository's `REMINDER_SETUP` secret.
 Use **You → Settings → Backup** to download a backup now and then, and before clearing Safari data.
 Opening the app from the Home Screen icon also protects its storage from Safari's automatic clean-up.
 
@@ -25,4 +26,5 @@ Opening the app from the Home Screen icon also protects its storage from Safari'
 
 - `index.html` – the whole app
 - `sw.js` – offline support
+- `.github/` – the scheduled reminder sender
 - `manifest.webmanifest` and icons – Home Screen app setup

@@ -1,0 +1,39 @@
+name: Reminders
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      test:
+        description: Send a test notification now
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: reminders
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: reminder-state-${{ github.run_id }}
+          restore-keys: reminder-state-
+      - run: npm install --prefix "$RUNNER_TEMP/push" --no-audit --no-fund web-push@3.6.7
+      - run: node .github/scripts/remind.js
+        env:
+          NODE_PATH: ${{ runner.temp }}/push/node_modules
+          REMINDER_SETUP: ${{ secrets.REMINDER_SETUP }}
+          TEST: ${{ inputs.test }}
+      - uses: actions/cache/save@v4
+        if: hashFiles('state/last') != ''
+        with:
+          path: state
+          key: reminder-state-${{ github.run_id }}

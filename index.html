@@ -257,6 +257,7 @@ body.foodmode .wordmark text{fill:#7fe6c0}
 }
 /* Your workout list uses the full page width, one exercise per row */
 @media(min-width:700px){main.v-workout>.card.gm+.sec,main.v-train>.card.gm+.sec{grid-column:1/-1!important}}
+.rem .card{margin-top:8px}.rem .days{gap:4px}.rem .days button{padding:0 8px;min-width:44px}.rem a{color:var(--acc)}
 </style>
 </head>
 <body>
@@ -1050,7 +1051,7 @@ function vSet(){return youNav()+`<div class="split">
   <p class="lbl" style="margin-top:22px">Weight unit</p><div class="seg" style="margin-top:8px;max-width:220px">${['kg','lb'].map(u=>`<button aria-pressed="${U()===u}" data-a="unit" data-v="${u}">${u}</button>`).join('')}</div></div>
  <div class="sec"><h2>Wellness habits</h2><p class="mute small" style="margin:-4px 0 8px">Ticked off on the Today screen.</p><div class="list">${habits().map((h,i)=>`<div class="row between" style="flex-wrap:nowrap"><span>${esc(h)}</span><button class="ib ghost" data-a="rmHab" data-i="${i}" aria-label="Remove ${esc(h)}">${ico('x',18)}</button></div>`).join('')}</div>
   <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input id="newHab" placeholder="New habit" style="flex:1"><button class="ib" data-a="addHab" aria-label="Add habit">${ico('plus')}</button></div>
-  <p class="small mute" style="margin-top:32px" id="status">${esc(S.stat||(HOSTED?'Saved on this device':'Saved in this browser'))}</p></div></div>`+vBackup()}
+  <p class="small mute" style="margin-top:32px" id="status">${esc(S.stat||(HOSTED?'Saved on this device':'Saved in this browser'))}</p></div></div>`+vRemind()+vBackup()}
 
 function celebrate(b,lid,A){const a=snap(),prs=a.E.prs[lid]||[],nb=newBadges(b,a),q=a.quests.filter(x=>!b.quests.includes(x)),L=S.logs.find(l=>l.id===lid),n=L?L.items.reduce((m,i)=>m+i.sets.length,0):0;
  $('#cele').innerHTML=`<div class="in"><p class="lbl">Workout complete</p><img src="${LOGO}" width="96" height="96" alt="" style="border-radius:22px;margin-top:10px"><h1 id="celeT" class="comic" style="font-size:clamp(76px,20vw,128px);margin-top:6px">+${a.xp-b.xp}<span style="font-size:.38em;color:var(--ink)"> XP</span></h1><p class="mute" style="margin-top:6px">${esc(A.title)} · ${n} set${n===1?"":"s"} · ${L?L.dur:0} min</p>
@@ -1088,6 +1089,42 @@ function vFood(){const d=fdDate(),today=ymd(new Date()),list=dayFood(d),trained=
   ${open?foodForm(m):`<button class="ghost" data-a="fdOpen" data-v="${m}" style="padding-left:0">+ Add to ${m.toLowerCase()}</button>`}</div>`}).join('')}
  ${weekCard()}
  <div class="card"><div class="h"><span>Daily targets (optional)</span></div><div class="row" style="flex-wrap:nowrap;margin-top:10px"><label class="f" style="flex:1">Calories (kcal)<input id="tKcal" type="number" min="0" inputmode="numeric" data-c="tkcal" placeholder="Not set" value="${esc(S.set.kcal||'')}"></label><label class="f" style="flex:1">Protein (g)<input id="tProt" type="number" min="0" inputmode="numeric" data-c="tprot" placeholder="Not set" value="${esc(S.set.prot||'')}"></label></div></div>`}
+/* ---------- reminders (Home Screen app only) ---------- */
+const PK='fitplan.push',REPO='https://github.com/GrantSieas/fitness-planner';
+const DEF_REM=[{on:true,t:'Training day. Time to get Fitness Maxing!',days:[1,3,5],times:'17:30'},{on:true,t:'Water break. Have a glass of water.',days:[0,1,2,3,4,5,6],times:'10:00, 13:00, 16:00'},{on:true,t:'Copy a backup of your logs.',days:[0],times:'18:00'}];
+const reminders=()=>S.set.reminders||DEF_REM;
+const readPush=()=>{try{return JSON.parse(localStorage.getItem(PK)||'null')}catch(e){return null}};
+const writePush=x=>{try{x?localStorage.setItem(PK,JSON.stringify(x)):localStorage.removeItem(PK)}catch(e){}};
+const times=t=>String(t).split(/[,;\s]+/).filter(Boolean).map(x=>{const m=/^(\d{1,2})[:.](\d{2})$/.exec(x);return m&&+m[1]<24&&+m[2]<60?pad(+m[1])+':'+m[2]:null});
+const setupCode=P=>JSON.stringify({v:1,tz:Intl.DateTimeFormat().resolvedOptions().timeZone,sub:P.sub,vapid:P.vapid,reminders:reminders().filter(r=>r.on&&r.t.trim()&&r.days.length).map(r=>({t:r.t.trim(),days:r.days,times:times(r.times).filter(Boolean)}))});
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function pushOn(){
+ if(!('serviceWorker'in navigator&&'PushManager'in window&&'Notification'in window)){toast('Open the app from your Home Screen icon first');return}
+ try{if(await Notification.requestPermission()!=='granted'){toast('Notifications were not allowed');return}
+  const k=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']),pub=await crypto.subtle.exportKey('raw',k.publicKey),jwk=await crypto.subtle.exportKey('jwk',k.privateKey);
+  const reg=await navigator.serviceWorker.ready,old=await reg.pushManager.getSubscription();if(old)await old.unsubscribe();
+  const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pub});
+  writePush({sub:sub.toJSON(),vapid:{publicKey:b64u(pub),privateKey:jwk.d},copied:''});render(true);toast('Reminders are on. Now copy your setup code.')
+ }catch(e){toast('Could not turn on reminders on this device')}}
+async function pushOff(){writePush(null);S.showCode=false;render(true);try{const reg=await navigator.serviceWorker.ready,x=await reg.pushManager.getSubscription();if(x)await x.unsubscribe()}catch(e){}toast('Reminders turned off on this phone')}
+function copyCode(){const P=readPush();if(!P)return;const c=setupCode(P),done=()=>{P.copied=c;writePush(P);render(true);toast('Setup code copied')},fail=()=>{S.showCode=true;render(true)};
+ try{navigator.clipboard.writeText(c).then(done,fail)}catch(e){fail()}}
+function vRemind(){
+ if(!HOSTED)return`<div class="sec"><h2>Reminders</h2><p class="mute small">Notifications work in the Home Screen app (the GitHub version), not here.</p></div>`;
+ const P=readPush(),code=P?setupCode(P):'';
+ return`<div class="sec rem"><h2>Reminders</h2>
+ ${reminders().map((r,i)=>`<div class="card"><div class="row between" style="flex-wrap:nowrap"><button class="tg" aria-pressed="${r.on}" data-a="remOn" data-i="${i}">${r.on?'On':'Off'}</button><button class="ghost warn" data-a="remDel" data-i="${i}">Remove</button></div>
+  <label class="f" style="margin-top:10px">Message<input id="remT${i}" data-c="remT" data-i="${i}" maxlength="120" value="${esc(r.t)}"></label>
+  <label class="f" style="margin-top:10px">Times, 24-hour, separated by commas<input id="remH${i}" data-c="remH" data-i="${i}" value="${esc(r.times)}" placeholder="08:00, 17:30"></label>
+  <div class="row days" style="margin-top:10px">${[1,2,3,4,5,6,0].map(d=>`<button class="tg" aria-pressed="${r.days.includes(d)}" data-a="remDay" data-i="${i}" data-v="${d}">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]}</button>`).join('')}</div></div>`).join('')}
+ <button data-a="remAdd" style="margin-top:8px">+ Add reminder</button>
+ ${P?`<div class="card"><p>${P.copied===code?'Setup code copied. Changes here will need a new copy.':P.copied?'<b>Your reminders changed.</b> Copy the new code and update the secret.':'<b>One more step:</b> copy your setup code and save it in GitHub.'}</p>
+  <div class="row" style="margin-top:10px"><button class="pri" data-a="remCopy">Copy setup code</button></div>
+  ${S.showCode?`<label class="f" style="margin-top:10px">Select all and copy<textarea readonly style="min-height:110px;font-size:13px">${esc(code)}</textarea></label>`:''}
+  <ol class="small" style="padding-left:20px;margin:12px 0"><li>Open <a href="${REPO}/settings/secrets/actions" target="_blank" rel="noopener">GitHub secrets</a> and tap <b>New repository secret</b> (or edit the existing one).</li><li>Name it <b>REMINDER_SETUP</b>, paste the code and save.</li><li>To test, open <a href="${REPO}/actions/workflows/reminders.yml" target="_blank" rel="noopener">the reminder sender</a>, tap <b>Run workflow</b>, tick the test box and run it.</li></ol>
+  <p class="small mute">Treat the code like a password and paste it only into that secret.</p>
+  <button class="ghost warn" data-a="remOff" style="padding-left:0">Turn reminders off on this phone</button></div>`
+ :`<button class="pri" data-a="remStart" style="margin-top:12px">Turn on reminders</button><p class="small mute" style="margin-top:8px">Needs the app opened from your Home Screen, and iOS 16.4 or later.</p>`}</div>`}
 const VIEWS={food:vFood,review:vReview,checkin:vCheck,edit:vEdit,today:()=>{const rec=recovery();return vToday()+`<div class="card mapw"><div class="h"><span>Recovery body map</span></div><div class="bodyw">${bodySvg(rec,0)}${bodySvg(rec,1)}</div><p class="small mute" style="text-align:center;margin-top:8px">Grey ready · amber nearly · red recovering</p></div>`},workout:vWork,train:vWork,progress:vProgress,badges:vBadges,you:vBadges,plan:vPlan,library:vLib,settings:vSet};
 const TABMAP={food:'food',review:'train',checkin:'today',edit:'progress',today:'today',workout:'train',train:'train',progress:'progress',badges:'you',you:'you',plan:'you',library:'you',settings:'you'};
 function render(force){
@@ -1129,6 +1166,10 @@ document.addEventListener('click',ev=>{
  case'fdSave':{const name=$('#fName').value.trim(),k=$('#fKcal').value.trim(),old=S.food.find(x=>x.id===S.fd.edit);if(!name){toast('Name the food or drink');return}if(k===''||+k<0){toast('Enter the calories');return}
   put('food',{id:old?old.id:newId(),date:old?old.date:fdDate(),ts:old?old.ts:Date.now(),meal:v,name,kcal:Math.round(+k),p:Math.max(0,num($('#fProt').value))});S.fd.meal=S.fd.edit=null;render(true);return}
  case'fdDel':del('food',v);S.fd.meal=S.fd.edit=null;render(true);toast('Entry deleted');return;
+ case'remStart':pushOn();return;
+ case'remOff':pushOff();return;
+ case'remCopy':copyCode();return;
+ case'remOn':case'remDay':case'remDel':case'remAdd':{const L=cp(reminders());if(a==='remOn')L[i].on=!L[i].on;else if(a==='remDel')L.splice(i,1);else if(a==='remAdd')L.push({on:true,t:'Gym bag packed?',days:[1,3,5],times:'08:00'});else{const d=+v,k=L[i].days.indexOf(d);k<0?L[i].days.push(d):L[i].days.splice(k,1)}S.set.reminders=L;putMeta('set');render(true);return}
  case'fresh':{S.gen.groups=recovery().filter(x=>x.pct>=85).sort((a,b)=>b.pct-a.pct).map(x=>x.m).slice(0,3);if(!S.gen.groups.length)S.gen.groups=['Mobility'];generate();location.hash='workout';return}
  case'goWork':location.hash='workout';return;
  case'grp':{S.gen.name=null;const g=genGroups().slice(),k=g.indexOf(v);k<0?g.push(v):g.splice(k,1);S.gen.groups=g;saveDraft();break}
@@ -1227,6 +1268,7 @@ document.addEventListener('change',ev=>{const t=ev.target,c=t.dataset.c;if(t.id=
  else if(c==='prog')S.prog=t.value;
  else if(c==='maxdb'){const n=+t.value;S.set.maxDb=n>0?n:null;putMeta('set')}
  else if(c==='tkcal'||c==='tprot'){const n=Math.round(+t.value);S.set[c==='tkcal'?'kcal':'prot']=n>0?n:null;putMeta('set')}
+ else if(c==='remT'||c==='remH'){const L=cp(reminders()),n=+t.dataset.i;if(c==='remT')L[n].t=t.value;else{const x=times(t.value);if(!x.length||x.includes(null)){toast('Use times like 08:00, 17:30');render(true);return}L[n].times=x.join(', ')}S.set.reminders=L;putMeta('set');setTimeout(()=>render(),0)}
  else if(c==='kbw'){const n=+t.value;if(n>0){S.set.kb=n;putMeta('set')}}
  else return;
  render(true)});
