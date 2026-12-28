@@ -234,6 +234,27 @@ body.foodmode button.pri{color:#1c0b14}
 body.foodmode .tag{background:rgba(236,122,183,.18);color:#ffaed8}
 body.foodmode #sw{border-color:var(--acc);color:var(--acc)}
 body.foodmode .wordmark text{fill:#7fe6c0}
+/* Fit the screen: the whole interface scales up on bigger displays */
+:root{--z:1}
+.mapw{display:none}
+@media(min-width:700px) and (min-height:650px){
+ header.wrap,main.wrap{zoom:var(--z);max-width:1280px;width:100%}
+ body{min-height:0}
+ #alt .sheet,#cele .in{zoom:var(--z)}#alt .sheet{max-height:calc(94dvh / var(--z))}
+ .mapw{display:block}.brandline svg{max-height:calc(10vh / var(--z))}main.v-today>.card.mapw{grid-column:1/-1}
+ .mapw .bodyw{max-width:none;margin:0 auto;display:flex;justify-content:center;gap:40px}
+ .mapw figure svg{height:clamp(150px,calc(20vh / var(--z)),460px);width:auto}
+}
+@media(min-width:1000px) and (min-height:650px){:root{--z:1.15}}
+@media(min-width:700px) and (min-height:950px) and (orientation:portrait){:root{--z:1.3}}
+@media(min-width:1350px) and (min-height:700px){:root{--z:1.2}}
+@media(min-width:1750px) and (min-height:850px){:root{--z:1.4}}
+@media(min-width:1100px) and (min-height:650px) and (orientation:landscape){
+ main.v-today{grid-template-columns:repeat(3,minmax(0,1fr))}
+ main.v-today>.card.mapw{grid-column:3;grid-row:4/span 2}
+ main.v-today>.card:not(.mapw),main.v-today>a.card{grid-column:auto}
+ .mapw .bodyw{gap:12px}.mapw figure svg{height:clamp(150px,calc(27vh / var(--z)),340px);width:auto;max-width:100%}
+}
 </style>
 </head>
 <body>
@@ -1065,7 +1086,7 @@ function vFood(){const d=fdDate(),today=ymd(new Date()),list=dayFood(d),trained=
   ${open?foodForm(m):`<button class="ghost" data-a="fdOpen" data-v="${m}" style="padding-left:0">+ Add to ${m.toLowerCase()}</button>`}</div>`}).join('')}
  ${weekCard()}
  <div class="card"><div class="h"><span>Daily targets (optional)</span></div><div class="row" style="flex-wrap:nowrap;margin-top:10px"><label class="f" style="flex:1">Calories (kcal)<input id="tKcal" type="number" min="0" inputmode="numeric" data-c="tkcal" placeholder="Not set" value="${esc(S.set.kcal||'')}"></label><label class="f" style="flex:1">Protein (g)<input id="tProt" type="number" min="0" inputmode="numeric" data-c="tprot" placeholder="Not set" value="${esc(S.set.prot||'')}"></label></div></div>`}
-const VIEWS={food:vFood,review:vReview,checkin:vCheck,edit:vEdit,today:vToday,workout:vWork,train:vWork,progress:vProgress,badges:vBadges,you:vBadges,plan:vPlan,library:vLib,settings:vSet};
+const VIEWS={food:vFood,review:vReview,checkin:vCheck,edit:vEdit,today:()=>{const rec=recovery();return vToday()+`<div class="card mapw"><div class="h"><span>Recovery body map</span></div><div class="bodyw">${bodySvg(rec,0)}${bodySvg(rec,1)}</div><p class="small mute" style="text-align:center;margin-top:8px">Blue ready · amber nearly · red recovering</p></div>`},workout:vWork,train:vWork,progress:vProgress,badges:vBadges,you:vBadges,plan:vPlan,library:vLib,settings:vSet};
 const TABMAP={food:'food',review:'train',checkin:'today',edit:'progress',today:'today',workout:'train',train:'train',progress:'progress',badges:'you',you:'you',plan:'you',library:'you',settings:'you'};
 function render(force){
  const v=$('#view'),a=document.activeElement;
