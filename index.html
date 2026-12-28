@@ -255,11 +255,6 @@ body.foodmode .wordmark text{fill:#7fe6c0}
  main.v-today>.card:not(.mapw),main.v-today>a.card{grid-column:auto}
  .mapw .bodyw{gap:12px}.mapw figure svg{height:clamp(150px,calc(27vh / var(--z)),340px);width:auto;max-width:100%}
 }
-/* Your workout list uses the full page width */
-@media(min-width:700px){
- main.v-workout>.card.gm+.sec,main.v-train>.card.gm+.sec{grid-column:1/-1!important}
- .card.gm+.sec>.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));column-gap:28px;align-items:start}
-}
 </style>
 </head>
 <body>
