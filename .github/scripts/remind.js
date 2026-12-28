@@ -35,6 +35,8 @@ async function main() {
     }
   }
   console.log('Sent ' + messages.length + ' reminder(s).');
+  // Host name only (which company's push service), never the private address.
+  if (messages.length) console.log('Push service: ' + new URL(setup.sub.endpoint).hostname);
   if (process.env.TEST !== 'true') { fs.mkdirSync('state', { recursive: true }); fs.writeFileSync('state/last', String(now)); }
 }
 
