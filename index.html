@@ -461,7 +461,7 @@ Goblet squat hold|Mobility|Quads|Kettlebell|s`.split('\n').map(l=>{const[n,p,s,e
 const DEF_PLAN=[{type:'Strength',groups:['Chest','Shoulders','Triceps']},{type:'Strength',groups:['Back','Biceps']},{type:'Cardio',groups:[]},{type:'Strength',groups:['Quads','Hamstrings','Glutes','Calves']},{type:'Strength',groups:['Chest','Back','Core']},{type:'Mobility',groups:[]},{type:'Rest',groups:[]}];
 const DEF_HAB=['Drink 2 litres of water','10 minutes of mindfulness','Stretch for 10 minutes','7,000+ steps'];
 
-const S={food:[],fd:{date:null,meal:null,edit:null},lastFit:'today',custom:[],logs:[],tests:[],well:{},plan:null,set:{hidden:[],unit:'kg',habits:null,equip:null,kb:12,goalXp:50},
+const S={del:{},setU:0,planU:0,food:[],fd:{date:null,meal:null,edit:null},lastFit:'today',custom:[],logs:[],tests:[],well:{},plan:null,set:{hidden:[],unit:'kg',habits:null,equip:null,kb:12,goalXp:50},
  gen:{groups:null,n:2,goal:'Hypertrophy',avoid:true,list:[]},active:null,finish:false,
  tab:'today',prog:'',pk:{q:'',newOpen:false},edit:null,lib:{q:'',g:'All',mine:true},confirm:null,addEx:false};
 const plan=()=>S.plan||DEF_PLAN;
@@ -479,20 +479,20 @@ const LK='fitplan.v1',AK='fitplan.draft';
 let mode='local',DB=null,base='';const loaded={plan:false,set:false};const Q={};
 const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
 function readLocal(){try{return JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){return{}}}
-function loadLocal(){const d=readLocal();S.custom=d.custom||[];S.logs=d.logs||[];S.food=d.food||[];S.well=d.well||{};S.plan=d.plan||null;S.tests=d.tests||[];if(d.set)Object.assign(S.set,d.set);
+function loadLocal(){const d=readLocal();S.custom=d.custom||[];S.logs=d.logs||[];S.food=d.food||[];S.well=d.well||{};S.plan=d.plan||null;S.tests=d.tests||[];S.del=d.del||{};S.setU=d.setU||0;S.planU=d.planU||0;if(d.set)Object.assign(S.set,d.set);
  try{const a=JSON.parse(localStorage.getItem(AK)||'null');if(a){S.active=a.active||null;if(a.gen)Object.assign(S.gen,a.gen)}}catch(e){}}
-function saveLocal(){if(mode!=='local')return;try{localStorage.setItem(LK,JSON.stringify({custom:S.custom,food:S.food,logs:S.logs,tests:S.tests,well:S.well,plan:S.plan,set:S.set}))}catch(e){}}
+function saveLocal(){if(mode!=='local')return;try{localStorage.setItem(LK,JSON.stringify({custom:S.custom,food:S.food,logs:S.logs,tests:S.tests,well:S.well,plan:S.plan,set:S.set,del:S.del,setU:S.setU,planU:S.planU}))}catch(e){}syncSoon()}
 function saveDraft(){try{localStorage.setItem(AK,JSON.stringify({active:S.active,gen:S.gen}))}catch(e){}}
 function serial(k,fn){Q[k]=(Q[k]||Promise.resolve()).then(fn).catch(()=>toast('Could not save — check your connection'))}
 const coll=k=>k==='ex'?S.custom:k==='test'?S.tests:k==='food'?S.food:S.logs;
 let rev=0;
-function put(kind,obj){rev++;
+function put(kind,obj){rev++;obj._u=Date.now();delete S.del[kind+':'+obj.id];
  if(kind==='well')S.well[obj.id]=obj;else{const a=coll(kind),i=a.findIndex(x=>x.id===obj.id);i<0?a.push(obj):a[i]=obj}
  saveLocal();if(mode==='db'){const p=base+'/lists/'+kind+'/'+obj.id,v=cp(obj);serial(p,()=>DB.doc(p).set(v))}}
-function del(kind,id){rev++;
+function del(kind,id){rev++;S.del[kind+':'+id]=Date.now();
  if(kind==='well')delete S.well[id];else{const a=coll(kind),i=a.findIndex(x=>x.id===id);if(i>=0)a.splice(i,1)}
  saveLocal();if(mode==='db'){const p=base+'/lists/'+kind+'/'+id;serial(p,()=>DB.doc(p).delete())}}
-function putMeta(name){saveLocal();if(mode==='db'&&loaded[name]){const p=base+'/'+name,v=cp(name==='plan'?{days:S.plan}:S.set);serial(p,()=>DB.doc(p).set(v))}}
+function putMeta(name){if(name==='plan')S.planU=Date.now();else S.setU=Date.now();saveLocal();if(mode==='db'&&loaded[name]){const p=base+'/'+name,v=cp(name==='plan'?{days:S.plan}:S.set);serial(p,()=>DB.doc(p).set(v))}}
 
 async function connect(){
  const c=window.claude;if(!c||!c.use)return;
@@ -1051,7 +1051,7 @@ function vSet(){return youNav()+`<div class="split">
   <p class="lbl" style="margin-top:22px">Weight unit</p><div class="seg" style="margin-top:8px;max-width:220px">${['kg','lb'].map(u=>`<button aria-pressed="${U()===u}" data-a="unit" data-v="${u}">${u}</button>`).join('')}</div></div>
  <div class="sec"><h2>Wellness habits</h2><p class="mute small" style="margin:-4px 0 8px">Ticked off on the Today screen.</p><div class="list">${habits().map((h,i)=>`<div class="row between" style="flex-wrap:nowrap"><span>${esc(h)}</span><button class="ib ghost" data-a="rmHab" data-i="${i}" aria-label="Remove ${esc(h)}">${ico('x',18)}</button></div>`).join('')}</div>
   <div class="row" style="margin-top:12px;flex-wrap:nowrap"><input id="newHab" placeholder="New habit" style="flex:1"><button class="ib" data-a="addHab" aria-label="Add habit">${ico('plus')}</button></div>
-  <p class="small mute" style="margin-top:32px" id="status">${esc(S.stat||(HOSTED?'Saved on this device':'Saved in this browser'))}</p></div></div>`+vRemind()+vBackup()}
+  <p class="small mute" style="margin-top:32px" id="status">${esc(S.stat||(HOSTED?'Saved on this device':'Saved in this browser'))}</p></div></div>`+vSync()+vRemind()+vBackup()}
 
 function celebrate(b,lid,A){const a=snap(),prs=a.E.prs[lid]||[],nb=newBadges(b,a),q=a.quests.filter(x=>!b.quests.includes(x)),L=S.logs.find(l=>l.id===lid),n=L?L.items.reduce((m,i)=>m+i.sets.length,0):0;
  $('#cele').innerHTML=`<div class="in"><p class="lbl">Workout complete</p><img src="${LOGO}" width="96" height="96" alt="" style="border-radius:22px;margin-top:10px"><h1 id="celeT" class="comic" style="font-size:clamp(76px,20vw,128px);margin-top:6px">+${a.xp-b.xp}<span style="font-size:.38em;color:var(--ink)"> XP</span></h1><p class="mute" style="margin-top:6px">${esc(A.title)} · ${n} set${n===1?"":"s"} · ${L?L.dur:0} min</p>
@@ -1125,6 +1125,69 @@ function vRemind(){
   <p class="small mute">Treat the code like a password and paste it only into that secret.</p>
   <button class="ghost warn" data-a="remOff" style="padding-left:0">Turn reminders off on this phone</button></div>`
  :`<button class="pri" data-a="remStart" style="margin-top:12px">Turn on reminders</button><p class="small mute" style="margin-top:8px">Needs the app opened from your Home Screen, and iOS 16.4 or later.</p>`}</div>`}
+/* ---------- sync between devices, through a private GitHub repository ---------- */
+const SK='fitplan.sync',SFILE='fitness-data.json';
+const readSync=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return null}};
+const writeSync=x=>{try{x?localStorage.setItem(SK,JSON.stringify(x)):localStorage.removeItem(SK)}catch(e){}};
+let syncT=null,syncing=false,again=false,applying=false,syncMsg='';
+function syncSoon(){if(!HOSTED||applying||!readSync())return;if(syncing){again=true;return}clearTimeout(syncT);syncT=setTimeout(syncNow,3000)}
+const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v);
+const snapshot=()=>({v:1,custom:S.custom,logs:S.logs,food:S.food,tests:S.tests,well:Object.values(S.well),plan:S.plan,set:S.set,del:S.del,setU:S.setU,planU:S.planU});
+// Newest version of each record wins; a deletion beats anything changed before it. Ties go to the shared copy.
+function mergeData(mine,theirs,first){
+ const del=Object.assign({},mine.del);Object.entries((theirs&&theirs.del)||{}).forEach(([k,t])=>{if(!(del[k]>=t))del[k]=t});
+ const out={v:1,del};
+ [['custom','ex'],['logs','log'],['food','food'],['tests','test'],['well','well']].forEach(([f,kind])=>{const m=new Map();
+  (mine[f]||[]).concat((theirs&&theirs[f])||[]).forEach(x=>{if(!x||x.id==null)return;const o=m.get(x.id);if(!o||(x._u||0)>=(o._u||0))m.set(x.id,x)});
+  out[f]=[...m.values()].filter(x=>!(del[kind+':'+x.id]>=(x._u||0))).sort((a,b)=>String(a.id)<String(b.id)?-1:1)});
+ [['set','setU'],['plan','planU']].forEach(([k,u])=>{const use=theirs&&(first?theirs[k]!=null:(theirs[u]||0)>=(mine[u]||0));out[k]=use?theirs[k]:mine[k];out[u]=use?theirs[u]||0:mine[u]||0});
+ return out}
+function applyData(d){applying=true;const byTs=(a,b)=>(a.ts||0)-(b.ts||0);
+ S.custom=d.custom;S.logs=d.logs.slice().sort(byTs);S.food=d.food.slice().sort(byTs);S.tests=d.tests.slice().sort(byTs);S.well={};d.well.forEach(x=>S.well[x.id]=x);
+ S.plan=d.plan||null;S.set=Object.assign({hidden:[],unit:'kg',habits:null,equip:null,kb:12,goalXp:50},d.set);S.del=d.del;S.setU=d.setU;S.planU=d.planU;rev++;saveLocal();applying=false}
+const gh=(c,path,opt={})=>fetch('https://api.github.com/repos/'+c.repo+path,Object.assign({cache:'no-store'},opt,{headers:Object.assign({Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'},opt.headers)}));
+const fail=m=>{const e=new Error(m);e.shown=true;return e};
+const enc=t=>{const b=new TextEncoder().encode(t);let s='';for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode(...b.subarray(i,i+32768));return btoa(s)};
+const dec=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function remoteRead(c){
+ const r=await gh(c,'/contents/'+SFILE);if(r.status===404)return{sha:null,data:null};
+ if(r.status===401)throw fail('The key was not accepted. It may have expired.');if(!r.ok)throw fail('GitHub refused to read the data ('+r.status+').');
+ const j=await r.json();let txt=j.content?dec(j.content):'';
+ if(!txt&&j.size){const raw=await gh(c,'/contents/'+SFILE,{headers:{Accept:'application/vnd.github.raw+json'}});if(!raw.ok)throw fail('Could not download the data.');txt=await raw.text()}
+ try{return{sha:j.sha,data:JSON.parse(txt)}}catch(e){throw fail('The saved data file is damaged, so nothing was changed.')}}
+async function syncNow(){
+ if(!HOSTED||syncing)return;const c=readSync();if(!c)return;clearTimeout(syncT);
+ if(navigator.onLine===false){syncMsg='Offline. Will sync when you are back online.';render();return}
+ syncing=true;again=false;
+ try{for(let t=0;;t++){
+   const rem=await remoteRead(c);if(!readSync())break;
+   const before=stable(snapshot()),m=mergeData(snapshot(),rem.data,!c.last),after=stable(m);
+   if(after!==before){applyData(m);render()}
+   if(!rem.data||stable(rem.data)!==after){
+    const w=await gh(c,'/contents/'+SFILE,{method:'PUT',body:JSON.stringify(Object.assign({message:'Sync from app',content:enc(after)},rem.sha?{sha:rem.sha}:{}))});
+    if((w.status===409||w.status===422)&&t<3)continue;
+    if(w.status===403||w.status===404)throw fail('The key cannot write. Give it Contents: Read and write.');
+    if(!w.ok)throw fail('GitHub refused to save the data ('+w.status+').')}
+   c.last=Date.now();if(readSync())writeSync(c);syncMsg='';break}
+ }catch(e){syncMsg=e.shown?e.message:'Could not reach GitHub. Will try again.'}
+ syncing=false;render();if(again)syncSoon()}
+async function syncConnect(){
+ const repo=$('#syRepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/(\.git)?\/*$/,''),token=$('#syKey').value.trim();
+ if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){toast('Enter the repository as name/repository');return}if(!token){toast('Paste your key');return}
+ try{const r=await gh({repo,token},'');
+  if(r.status===401){toast('That key was not accepted');return}if(!r.ok){toast('Repository not found. Check the name and the key’s access.');return}
+  if(!(await r.json()).private){toast('That repository is public. Use a private one.');return}
+ }catch(e){toast('Could not reach GitHub');return}
+ writeSync({repo,token,last:0});syncMsg='';document.activeElement&&document.activeElement.blur();render(true);await syncNow();toast(syncMsg||'Connected and synced')}
+function vSync(){
+ if(!HOSTED)return'';const c=readSync();
+ return`<div class="sec"><h2>Sync between devices</h2>
+ ${c?`<p class="small">Connected to <b>${esc(c.repo)}</b>. ${c.last?'Last synced '+esc(new Date(c.last).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'.':'Not synced yet.'}</p>${syncMsg?`<p class="small" style="color:var(--amb);margin-top:6px">${esc(syncMsg)}</p>`:''}
+  <div class="row" style="margin-top:10px"><button data-a="syNow">Sync now</button><button class="ghost warn" data-a="syOff">Disconnect this device</button></div>`
+ :`<p class="small mute">Keeps workouts, food, plans and settings the same on your phone and laptop. Set up your phone first.</p>
+  <label class="f" style="margin-top:12px">Private repository<input id="syRepo" value="GrantSieas/fitness-data" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+  <label class="f" style="margin-top:10px">Access key<input id="syKey" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+  <button class="pri" data-a="syOn" style="margin-top:12px">Connect and sync</button>`}</div>`}
 const VIEWS={food:vFood,review:vReview,checkin:vCheck,edit:vEdit,today:()=>{const rec=recovery();return vToday()+`<div class="card mapw"><div class="h"><span>Recovery body map</span></div><div class="bodyw">${bodySvg(rec,0)}${bodySvg(rec,1)}</div><p class="small mute" style="text-align:center;margin-top:8px">Grey ready · amber nearly · red recovering</p></div>`},workout:vWork,train:vWork,progress:vProgress,badges:vBadges,you:vBadges,plan:vPlan,library:vLib,settings:vSet};
 const TABMAP={food:'food',review:'train',checkin:'today',edit:'progress',today:'today',workout:'train',train:'train',progress:'progress',badges:'you',you:'you',plan:'you',library:'you',settings:'you'};
 function render(force){
@@ -1170,6 +1233,9 @@ document.addEventListener('click',ev=>{
  case'remOff':pushOff();return;
  case'remCopy':copyCode();return;
  case'remOn':case'remDay':case'remDel':case'remAdd':{const L=cp(reminders());if(a==='remOn')L[i].on=!L[i].on;else if(a==='remDel')L.splice(i,1);else if(a==='remAdd')L.push({on:true,t:'Gym bag packed?',days:[1,3,5],times:'08:00'});else{const d=+v,k=L[i].days.indexOf(d);k<0?L[i].days.push(d):L[i].days.splice(k,1)}S.set.reminders=L;putMeta('set');render(true);return}
+ case'syOn':syncConnect();return;
+ case'syNow':syncNow().then(()=>toast(syncMsg||'Synced'));return;
+ case'syOff':writeSync(null);syncMsg='';render(true);toast('Disconnected. Data stays on this device.');return;
  case'fresh':{S.gen.groups=recovery().filter(x=>x.pct>=85).sort((a,b)=>b.pct-a.pct).map(x=>x.m).slice(0,3);if(!S.gen.groups.length)S.gen.groups=['Mobility'];generate();location.hash='workout';return}
  case'goWork':location.hash='workout';return;
  case'grp':{S.gen.name=null;const g=genGroups().slice(),k=g.indexOf(v);k<0?g.push(v):g.splice(k,1);S.gen.groups=g;saveDraft();break}
@@ -1278,7 +1344,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&S.alt){S.alt=null
 
 function route(){let h=location.hash.slice(1);S.alt=null;drawAlt();if(h==='review'&&(!S.gen.list.length||S.active))h='workout';if(h==='edit'&&!S.edit)h='progress';if(h!=='edit'){S.edit=null}else S.pk={q:'',newOpen:false};S.tab=VIEWS[h]?h:'today';S.confirm=null;S.pk.newOpen=false;render(true);window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
-function boot(d){loadLocal();if(HOSTED){try{if(navigator.serviceWorker&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}delete S.gen.equip;S.gen.list=(S.gen.list||[]).filter(it=>{const x=exById(it.exId);return x&&canDo(x)});if(d&&d.active!==undefined){S.active=d.active;if(d.gen)S.gen=Object.assign(S.gen,d.gen)}
+function boot(d){loadLocal();if(HOSTED){setTimeout(syncNow,500);addEventListener('online',syncNow);document.addEventListener('visibilitychange',syncNow)}if(HOSTED){try{if(navigator.serviceWorker&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js')}catch(e){}try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}delete S.gen.equip;S.gen.list=(S.gen.list||[]).filter(it=>{const x=exById(it.exId);return x&&canDo(x)});if(d&&d.active!==undefined){S.active=d.active;if(d.gen)S.gen=Object.assign(S.gen,d.gen)}
  window.claude?.hot?.snapshot?.(()=>({active:S.active,gen:S.gen}));route();runTick();connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }

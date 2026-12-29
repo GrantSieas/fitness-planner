@@ -17,7 +17,8 @@ A dark-mode fitness and wellness planner for home training with dumbbells, a ket
 
 ## Your data
 
-Workouts, food and check-ins are stored on your device only (browser storage).
+Workouts, food and check-ins are stored on your device (browser storage).
+If you turn on sync, a copy is also saved to a private repository that you choose.
 If you turn on reminders, your reminder messages, times and notification address are saved in this repository's `REMINDER_SETUP` secret.
 Use **You → Settings → Backup** to download a backup now and then, and before clearing Safari data.
 Opening the app from the Home Screen icon also protects its storage from Safari's automatic clean-up.
