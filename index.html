@@ -15,7 +15,7 @@
 <meta name="claude:search" content="A dark-mode fitness and wellness planner with game-style motivation. Generate randomised home workouts by muscle group, log sets one exercise at a time, and plan the week. A front and back body map shows muscle recovery; XP, daily streaks with freezes, daily quests, levels and tiered badges keep you going; personal records, a progress report and monthly fitness tests show improvement. Similar to a gamified gym tracker or training log.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bangers&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#0d0f12;--s1:#15181d;--s2:#252a31;--line:#252a31;--ink:#e8eaed;--mute:#aab1bc;--acc:#3987e5;--good:#0ca30c;--amb:#fab219;--bad:#ec835a;--ice:#7cc4ff;--rest:#3a424d;
  --blue:var(--acc);--coral:var(--ink);--sun:var(--amb);--d:'IBM Plex Mono',ui-monospace,monospace;--f:'IBM Plex Sans',system-ui,sans-serif}
@@ -258,6 +258,34 @@ body.foodmode .wordmark text{fill:#7fe6c0}
 /* Your workout list uses the full page width, one exercise per row */
 @media(min-width:700px){main.v-workout>.card.gm+.sec,main.v-train>.card.gm+.sec{grid-column:1/-1!important}}
 .rem .card{margin-top:8px}.rem .days{gap:4px}.rem .days button{padding:0 8px;min-width:44px}.rem a{color:var(--acc)}
+/* ===== Comic Panels look ===== */
+:root{--bg:#14121a;--s1:#221f2c;--s2:#2f2b3b;--line:#3a3548;--ink:#f4efe6;--mute:#b4aec2;--acc:#ffd84d;--rest:#3f3a4e;--f:'Nunito','IBM Plex Sans',system-ui,sans-serif;--d:'Nunito',system-ui,sans-serif;--c:Bangers,Impact,sans-serif}
+h1,h2,.comic,.h>span:first-child,nav#tabs a,button.pri,button.pri.pri,.num,#sw{font-family:var(--c)!important;font-weight:400!important;letter-spacing:.03em}
+h1{font-size:34px;color:var(--acc)}h2{font-size:24px}.h>span:first-child{font-size:17px;color:var(--ink);letter-spacing:.04em}
+nav#tabs{background:#0e0c13}nav#tabs a{font-size:17px}nav#tabs a[aria-current=page]{color:var(--acc)}
+button.pri{font-size:24px!important;color:#14121a;border:3px solid #f4efe6;border-radius:4px;min-height:54px}
+.card,.panel,.fig{border:2px solid var(--line);border-radius:6px}.card>.h{margin-bottom:8px}
+.card:has(>.h){border-color:#6a6480}
+.chk.on,.tick[aria-pressed=true]{background:#48d597;border-color:#48d597;color:#14121a}
+.tag.a{background:rgba(255,216,77,.16);color:#ffd84d}.num{font-size:30px}
+body.foodmode h1,body.foodmode .h>span:first-child{color:#7fe6c0}
+/* hero stats */
+.hero{display:grid;gap:12px;margin-top:12px}.hero h2{margin:0}
+.ha-map .comic{text-align:center;font-size:38px;color:var(--acc)}
+.ha-map .bodyw{margin:8px auto;max-width:340px}
+.ranks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ranks button{display:flex;justify-content:space-between;align-items:center;padding:0 10px;min-height:44px;background:var(--s1);border-width:2px;font-weight:700;font-size:13px}
+.ranks b{font:400 24px var(--c)}.ranks button[aria-pressed=true]{background:var(--s2);outline:2px solid #fff}
+.weak{font:400 18px var(--c);color:#ff6b5e;text-align:center;margin-top:4px}.weak.ok{color:#48d597}
+.ha-side{display:grid;gap:10px;align-content:start}
+.ha-card{background:#5b4bd6;border:4px solid #ffd84d;border-radius:16px;padding:12px;color:#fff}.ha-card .ghost{color:#fff}
+.stat{display:grid;grid-template-columns:104px minmax(0,1fr) 34px;align-items:center;gap:10px;width:100%;background:none;border:0;padding:0;min-height:40px;color:#fff;text-align:left;font:400 19px var(--c)}
+.stat .tr{height:14px;border-radius:7px;background:#14121a;overflow:hidden}.stat i{display:block;height:100%}.stat b{font-weight:400;color:#ffd84d;text-align:right}
+.how{font-size:13px;margin:0 0 6px;padding:8px 10px;border-radius:8px;background:rgba(20,18,26,.45);color:#fff}
+.move{background:#14121a;border-radius:8px;padding:10px 12px;margin-top:6px}.move h3{font:400 19px var(--c);color:#ffd84d;margin:0}
+.delta{border:2px solid var(--line);border-radius:6px;background:var(--s1);padding:10px 12px;font-weight:700;font-size:14px}
+main.p-overview>.hero{grid-column:1/-1}
+@media(min-width:700px){.hero{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
 </style>
 </head>
 <body>
@@ -689,7 +717,7 @@ const bcol=p=>p>=85?'var(--good)':p>=60?'var(--amb)':'var(--bad)';
 
 function bodySvg(rec,back,fill,tags){const P={};rec.forEach(x=>P[x.m]=x.pct);
  const c=fill||(m=>P[m]>=85?'var(--rest)':P[m]>=60?'var(--amb)':'var(--bad)');
- const M=(m,el)=>`<g fill="${c(m)}"><title>${fill?m:m+': '+P[m]+'% recovered'}</title>${el}</g>`;
+ const M=(m,el)=>`<g fill="${c(m)}"${fill&&fill.tap?` data-a="hm" data-v="${m}" style="cursor:pointer"${fill.sel===m?' stroke="#fff" stroke-width="2.5"':''}`:''}><title>${fill?m:m+': '+P[m]+'% recovered'}</title>${el}</g>`;
  const both=el=>el+`<g transform="matrix(-1 0 0 1 120 0)">${el}</g>`;
  const base=`<g fill="#1c1d21">${both('<ellipse cx="31" cy="76" rx="8.5" ry="17"/><ellipse cx="27" cy="106" rx="6.5" ry="15"/><circle cx="24" cy="126" r="5.5"/><ellipse cx="50" cy="156" rx="11.5" ry="25"/><circle cx="50" cy="180" r="6.5"/><ellipse cx="50" cy="205" rx="8" ry="22"/><ellipse cx="49" cy="231" rx="8" ry="4"/>')}<circle cx="60" cy="20" r="13"/><rect x="54" y="31" width="12" height="10" rx="3"/><path d="M40 40H80L87 50L84 114L76 136H44L36 114L33 50Z"/></g>`;
  const front=M('Shoulders',both('<ellipse cx="37" cy="50" rx="10" ry="9"/>'))+M('Chest',both('<path d="M59 45C50 44 43 46 40 52C38 60 41 67 47 69C52 71 57 69 59 66Z"/>'))+M('Biceps',both('<ellipse cx="31" cy="75" rx="6.5" ry="13"/>'))+M('Core','<rect x="47" y="72" width="26" height="42" rx="7"/>')+M('Quads',both('<ellipse cx="50" cy="155" rx="9.5" ry="20"/>'))+M('Calves',both('<ellipse cx="50" cy="205" rx="6.5" ry="17"/>'))+'<path d="M60 74V112M48 86H72M48 99H72" stroke="#0b0b0c" stroke-width="1.6"/>';
@@ -949,6 +977,39 @@ function editSave(){const W=S.edit,o=S.logs.find(l=>l.id===W.id);if(!o){toast('T
  const title=o.title===at?gs.slice(0,3).join(', ')+(gs.length>3?' +':''):o.title;
  put('log',Object.assign({},o,{date:d,ts,start,dur:Math.max(1,Math.round(Number(W.dur))||o.dur),rpe:W.rpe||null,note:W.note||'',title,items,edited:Date.now()}));
  S.edit=null;S.pk={q:'',newOpen:false};toast('Workout updated');location.hash='progress'}
+/* ---------- hero stats: every number comes from the user's own logs ---------- */
+const RANKC={S:'#48d597',A:'#48d597',B:'#ffd84d',C:'#ff6b5e',D:'#ff6b5e','–':'#3a3548'};
+function heroStats(m){const now=Date.now(),D=864e5,hit=i=>m?i.p===m:MUS.includes(i.p),ex={};
+ S.logs.slice().sort((a,b)=>a.ts-b.ts).forEach(l=>l.items.forEach(i=>{if(!hit(i)||!i.sets.length||i.m!=='r')return;const e=ex[i.name]||(ex[i.name]={name:i.name,pts:[],w:false});const w=i.sets.some(x=>x.w>0);e.w=e.w||w;e.pts.push(Math.max(...i.sets.map(x=>score(x,i.m))))}));
+ const list=Object.values(ex).map(e=>Object.assign(e,{best:Math.max(...e.pts),pct:e.pts.length>1&&e.pts[0]?(e.pts[e.pts.length-1]-e.pts[0])/e.pts[0]*100:null}));
+ const tr=list.filter(e=>e.pct!=null),change=tr.length?tr.reduce((a,e)=>a+e.pct,0)/tr.length:null;
+ const move=(tr.length?tr.slice().sort((a,b)=>b.pct-a.pct):list.slice().sort((a,b)=>b.pts.length-a.pts.length))[0];
+ const reps=(from,to)=>S.logs.filter(l=>l.ts>from&&l.ts<=to).reduce((a,l)=>a+l.items.reduce((q,i)=>q+(hit(i)&&i.m==='r'?i.sets.reduce((z,x)=>z+x.r,0):0),0),0);
+ const weeks=[...Array(12)].map((_,k)=>reps(now-(k+1)*7*D,now-k*7*D)),top=Math.max(...weeks);
+ const R=recovery().filter(x=>!m||x.m===m),recov=Math.round(R.reduce((a,x)=>a+x.pct,0)/R.length);
+ const last4=S.logs.filter(l=>l.ts>now-28*D&&l.items.some(hit));
+ const cons=m?[0,1,2,3].filter(k=>last4.some(l=>l.ts>now-(k+1)*7*D&&l.ts<=now-k*7*D)).length*25:Math.min(100,Math.round(last4.length/(weekGoal()*4)*100));
+ return{change,move,strength:change==null?null:Math.max(0,Math.min(100,Math.round(50+change*2))),stamina:top?Math.round(weeks[0]/top*100):null,recovery:recov,consistency:cons}}
+function rankOf(m){let n=0;S.logs.filter(l=>l.ts>Date.now()-28*864e5).forEach(l=>l.items.forEach(i=>{if(i.p===m)n+=i.sets.length;else if((i.s||[]).includes(m))n+=i.sets.length*.5}));
+ const w=n/4;if(!w)return{r:'–',w:0};const c=heroStats(m).change;return{r:w>=10?(c>=5?'S':'A'):w>=6?'B':w>=3?'C':'D',w:r1(w)}}
+function vHero(){const m=S.hm||null,h=heroStats(m),ranks={};MUS.forEach(x=>ranks[x]=rankOf(x));
+ const fill=x=>RANKC[ranks[x].r];fill.tap=true;fill.sel=m;
+ const weak=MUS.filter(x=>'CD'.includes(ranks[x].r)),idle=MUS.filter(x=>ranks[x].r==='–').length,rec=recovery();
+ const bar=(k,label,v,col,how)=>`<button class="stat" data-a="how" data-v="${k}" aria-expanded="${S.how===k}"><span>${label}</span><span class="tr"><i style="width:${v||0}%;background:${col}"></i></span><b>${v==null?'?':v}</b></button>${S.how===k?`<p class="how">${how}</p>`:''}`;
+ const mv=h.move;
+ return`<div class="hero"><div class="ha-map"><h2 class="comic">Power anatomy</h2><p class="small mute" style="text-align:center">Tap a muscle to see its story</p>
+ <div class="bodyw">${bodySvg(rec,0,fill)}${bodySvg(rec,1,fill)}</div>
+ <div class="ranks">${MUS.map(x=>`<button data-a="hm" data-v="${x}" aria-pressed="${m===x}" style="border-color:${RANKC[ranks[x].r]}"><span>${x}</span><b style="color:${ranks[x].r==='–'?'var(--mute)':RANKC[ranks[x].r]}">${ranks[x].r}</b></button>`).join('')}</div>
+ <button class="ghost small" data-a="how" data-v="rank" style="width:100%">How ranks work</button>${S.how==='rank'?'<p class="how">Ranks show how much you have trained a muscle: average sets a week over 4 weeks (helper work counts half). A is 10 or more, B 6 or more, C 3 or more, D under 3. S is an A whose lifts are also up 5% or more. They compare you with a training guide, not with other people.</p>':''}
+ ${S.logs.length?(weak.length?`<p class="weak">Needs work: ${weak.join(', ')}</p>`:idle?'':'<p class="weak ok">Every muscle is rank B or better!</p>')+(idle?`<p class="small mute" style="text-align:center">${idle} muscle${idle>1?'s':''} not trained in 4 weeks (–)</p>`:''):'<p class="weak">Save a workout to reveal your powers.</p>'}</div>
+ <div class="ha-side"><div class="ha-card"><div class="row between" style="flex-wrap:nowrap"><h2>${m?m+' · Rank '+ranks[m].r:'Whole hero'}</h2>${m?'<button class="ghost small" data-a="hm" data-v="">Show all</button>':''}</div>
+ ${bar('str','Strength',h.strength,'#ff6b5e','50 means level with your first sessions. Each 1% gain in your lifts adds 2 points. Needs the same exercise twice.')}
+ ${bar('sta','Stamina',h.stamina,'#48d597','Reps in the last 7 days compared with your biggest 7 days of the past 12 weeks. 100 is your best.')}
+ ${bar('rec','Recovery',h.recovery,'#ffd84d','Estimated from your recent sets and effort. 100 means fully recovered.')}
+ ${bar('con','Consistency',h.consistency,'#f4efe6',m?'Weeks out of the last 4 in which you trained this muscle.':'Workouts in the last 4 weeks compared with your weekly goal.')}
+ <div class="move"><h3>Special move: ${mv?esc(mv.name):'not yet discovered'}</h3><p class="small">${mv?(mv.w?r1(mv.best)+' '+U()+' estimated max':r1(mv.best)+' reps, best set'):'Log a set to find it.'}</p></div></div>
+ ${h.change!=null?`<p class="delta">${m?m+' lifts':'Your lifts'}: ${h.change>0.5?'up '+Math.round(h.change)+'%':h.change<-0.5?'down '+Math.abs(Math.round(h.change))+'%':'level'} since your first sessions</p>`:''}
+ <button class="pri" data-a="heroHist">See ${m?m.toLowerCase():'full'} history</button></div></div>`}
 function vProgress(){
  const E=engine(),wk=weekDates(),ws=wk[0].getTime(),logs=S.logs.slice().sort((a,b)=>b.ts-a.ts);
  const tw=logs.filter(l=>l.ts>=ws),sets=tw.reduce((s,l)=>s+l.items.reduce((m,i)=>m+i.sets.length,0),0),pr30=logs.filter(l=>l.ts>Date.now()-30*864e5).reduce((a,l)=>a+(E.prs[l.id]||[]).length,0);
@@ -961,10 +1022,11 @@ function vProgress(){
  const tab=S.pt||'overview',now=Date.now(),D=864e5,kg=l=>l.items.reduce((m,i)=>m+(i.m==='r'?i.sets.reduce((q,x)=>q+x.w*x.r,0):0),0);
  const cur=logs.filter(l=>l.ts>now-56*D),old=logs.filter(l=>l.ts<=now-56*D&&l.ts>now-112*D),v1=cur.reduce((a,l)=>a+kg(l),0),v0=old.reduce((a,l)=>a+kg(l),0);
  const mus=MUS.slice().sort((a,b)=>vol[b]-vol[a]),lw=logs[0];
- const head=`<div class="row between"><h1>Progress</h1>${tab==='overview'?'<span class="small mute">8 weeks</span>':''}</div>
- <div class="seg" style="margin-top:10px">${[['overview','Overview'],['week','Week'],['history','History'],['strength','Strength'],['tests','Tests']].map(([k,t])=>`<button aria-pressed="${tab===k}" data-a="pt" data-v="${k}">${t}</button>`).join('')}</div>`;
+ const head=`<div class="row between"><h1>Progress</h1></div>
+ <div class="seg" style="margin-top:10px">${[['overview','Hero'],['week','Week'],['history','History'],['strength','Strength'],['tests','Tests']].map(([k,t])=>`<button aria-pressed="${tab===k}" data-a="pt" data-v="${k}">${t}</button>`).join('')}</div>`;
  if(tab==='week')return head+vWeek(tw,wk).replace('<div class="sec">','<div class="sec" style="margin-top:14px">');
- if(tab==='history')return head+vHistory(E,logs,ws).replace('<div class="sec">','<div class="sec" style="margin-top:14px">');
+ if(tab==='overview')return head+vHero();
+ if(tab==='history')return head+(S.histM?`<div class="row between" style="margin-top:12px"><span class="tag a">${esc(S.histM)} workouts only</span><button class="ghost small" data-a="histAll">Show all</button></div>`:'')+vHistory(E,S.histM?logs.filter(l=>l.items.some(i=>i.p===S.histM)):logs,ws).replace('<div class="sec">','<div class="sec" style="margin-top:14px">');
  if(tab==='strength')return head+` <div class="sec" style="margin-top:14px"><h2>Strength</h2>
   ${rep.length?`<div class="list">${rep.map(x=>`<div class="row between" style="flex-wrap:nowrap;align-items:start;gap:12px"><div><h3>${esc(x.name)}</h3><p class="small mute" style="margin-top:4px">Latest ${r1(x.l)} ${x.unit} · best ${r1(x.best)} · ${x.n} sessions</p>${x.ready?`<p style="margin-top:8px"><span class="tag a">Ready to progress: ${esc(x.ready)}</span></p>`:''}</div>
    <div style="text-align:right;flex:none"><span class="d" style="font-size:36px;color:${x.pct>0.5?'var(--acc)':'var(--mute)'}">${x.pct>0.5?'+':x.pct<-0.5?'−':''}${Math.abs(Math.round(x.pct))}%</span><p class="small mute">${x.basis==='vs the 4 weeks before'?'4-week change':'since first'}</p></div></div>`).join('')}</div>`:'<p class="empty">Do an exercise in two sessions to see how it is changing.</p>'}</div>
@@ -1195,7 +1257,7 @@ function render(force){
  if(!force&&a&&v.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){pending=true;return}
  pending=false;const keep=a&&a.id&&v.contains(a)?a.id:null;
  v.innerHTML=VIEWS[S.tab]();v.className='wrap v-'+S.tab+(S.tab==='progress'?' p-'+(S.pt||'overview'):'');
- const food=S.tab==='food',sw=$('#sw');document.body.classList.toggle('foodmode',food);const tc=$('meta[name=theme-color]');if(tc)tc.content=food?'#160f19':'#0d0f12';if(!food)S.lastFit=S.tab;
+ const food=S.tab==='food',sw=$('#sw');document.body.classList.toggle('foodmode',food);const tc=$('meta[name=theme-color]');if(tc)tc.content=food?'#160f19':'#14121a';if(!food)S.lastFit=S.tab;
  sw.href=food?'#'+S.lastFit:'#food';sw.setAttribute('aria-label',food?'Back to training':'Open food diary');
  sw.innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${food?'M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12':'M6 3v6a2 2 0 0 0 4 0V3M8 11v10M17 3c-2 1-3 4-3 7 0 2 1 3 3 3v8M17 3v10'}"/></svg><span>${food?'Training':'Food'}</span>`;
  const t=TABMAP[S.tab];document.querySelectorAll('#tabs a').forEach(x=>x.dataset.t===t?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
@@ -1281,7 +1343,11 @@ document.addEventListener('click',ev=>{
  case'swapAct':{const it=A.items[i];if(it.sets.some(x=>x.done||String(x.r).trim()!=='')){toast('This exercise has logged sets. Add another instead.');return}openAlt('act',i);return}
  case'bmap':S.bmap=!S.bmap;break;
  case'recall':S.recAll=!S.recAll;break;
- case'pt':S.pt=v;S.confirm=null;render(true);window.scrollTo(0,0);return;
+ case'hm':S.hm=v&&S.hm!==v?v:null;S.how=null;render(true);return;
+ case'how':S.how=S.how===v?null:v;render(true);return;
+ case'heroHist':S.histM=S.hm||null;S.pt='history';S.hrange='all';render(true);window.scrollTo(0,0);return;
+ case'histAll':S.histM=null;render(true);return;
+ case'pt':S.histM=null;S.pt=v;S.confirm=null;render(true);window.scrollTo(0,0);return;
  case'allm':S.allm=!S.allm;break;
  case'addAct':{const e=exById($('#addAct').value);if(e){A.items.push(mkAct(e,target(e,S.gen.goal)));A.cur=A.items.length-1;saveDraft()}break}
  case'discard':S.confirm='discard';break;
