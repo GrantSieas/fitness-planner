@@ -286,6 +286,20 @@ body.foodmode h1,body.foodmode .h>span:first-child{color:#7fe6c0}
 .delta{border:2px solid var(--line);border-radius:6px;background:var(--s1);padding:10px 12px;font-weight:700;font-size:14px}
 main.p-overview>.hero{grid-column:1/-1}
 @media(min-width:700px){.hero{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}}
+/* radar views */
+.rad{margin-top:12px}.rad .comic{text-align:center;font-size:30px;color:var(--acc);margin:0 0 8px}.rad select{width:100%;margin-top:4px}
+svg.radar{display:block;max-width:460px;margin:6px auto}svg.radar text{fill:#f4efe6;font:15px Bangers,Impact,sans-serif;letter-spacing:.03em}
+.rkey{display:flex;justify-content:center;gap:18px;font-size:13px;margin-bottom:8px}.rkey i{display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:6px;vertical-align:middle}.rkey i.dash{background:repeating-linear-gradient(90deg,#f4efe6 0 6px,transparent 6px 9px);height:3px}
+.rrows>div{display:grid;grid-template-columns:minmax(0,1fr) 34px 18px 40px;align-items:center;gap:6px;border-bottom:1px solid var(--line);padding:4px 0;font:400 19px var(--c);text-align:right}.rrows span{text-align:left}.rrows b{font-weight:400}.rrows small{font:700 14px var(--f);color:var(--mute)}
+.rrows.one>div{grid-template-columns:minmax(0,1fr) 40px}
+.twist{background:#ff6b5e;color:#14121a;border:3px solid #f4efe6;border-radius:8px;padding:8px 12px;margin-top:10px}.twist b,.report b{font:400 22px var(--c)}
+.report{background:#f4efe6;color:#14121a;border-radius:8px;padding:8px 12px;margin-top:10px;font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.tiles.two{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles>div{border:3px solid var(--line);border-radius:8px;padding:8px;text-align:center;display:flex;flex-direction:column}.tiles b{font:400 26px var(--c)}.tiles span{font-size:12px;font-weight:700}
+.issue{background:#5b4bd6;border:4px solid #ffd84d;border-radius:16px;padding:6px;margin:8px 0 10px;color:#fff}.issue svg.radar polygon[stroke="#6a6480"],.issue svg.radar path{stroke:#a99cf0}
+.minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}.minis>div{border:2px solid var(--line);border-radius:8px;padding:6px;text-align:center;font:400 17px var(--c)}
+main.p-week>.rad,main.p-month>.rad,main.p-strength>.rad{grid-column:1/-1}
+@media(min-width:700px){.rad{width:100%;max-width:640px;justify-self:center;margin-left:auto;margin-right:auto}}
+@media(max-width:380px){main[class*=" p-"]>.seg button{font-size:11px;padding:0}}
 </style>
 </head>
 <body>
@@ -1010,6 +1024,74 @@ function vHero(){const m=S.hm||null,h=heroStats(m),ranks={};MUS.forEach(x=>ranks
  <div class="move"><h3>Special move: ${mv?esc(mv.name):'not yet discovered'}</h3><p class="small">${mv?(mv.w?r1(mv.best)+' '+U()+' estimated max':r1(mv.best)+' reps, best set'):'Log a set to find it.'}</p></div></div>
  ${h.change!=null?`<p class="delta">${m?m+' lifts':'Your lifts'}: ${h.change>0.5?'up '+Math.round(h.change)+'%':h.change<-0.5?'down '+Math.abs(Math.round(h.change))+'%':'level'} since your first sessions</p>`:''}
  <button class="pri" data-a="heroHist">See ${m?m.toLowerCase():'full'} history</button></div></div>`}
+/* ---------- radar views ---------- */
+function radarSvg(names,now,then,col,label){const n=names.length,cx=180,cy=132,r=92,pt=(i,q)=>[cx+Math.sin(i*2*Math.PI/n)*q,cy-Math.cos(i*2*Math.PI/n)*q];
+ const poly=v=>names.map((_,i)=>pt(i,r*(v[i]||0)/100).map(a=>a.toFixed(1)).join(',')).join(' ');
+ return`<svg class="radar" viewBox="0 0 360 264" width="100%" role="img" aria-label="${esc(label+': '+names.map((x,i)=>x+' '+(now?now[i]??0:then[i]??0)).join(', '))}">
+ ${[25,50,75,100].map(k=>`<polygon points="${poly(names.map(()=>k))}" fill="none" stroke="#6a6480"/>`).join('')}${names.map((_,i)=>`<path d="M${cx} ${cy}L${pt(i,r).join(' ')}" stroke="#6a6480"/>`).join('')}
+ ${then?`<polygon points="${poly(then)}" fill="${now?'none':'#f4efe6'}" fill-opacity=".2" stroke="#f4efe6" stroke-width="2" stroke-dasharray="6 5"/>`:''}
+ ${now?`<polygon points="${poly(now)}" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="3.5" stroke-linejoin="round"/>${now.map((v,i)=>{const[x,y]=pt(i,r*(v||0)/100);return`<circle cx="${x}" cy="${y}" r="4.5" fill="${col}" stroke="#14121a" stroke-width="2"/>`}).join('')}`:''}
+ ${names.map((x,i)=>{const[a,b]=pt(i,r+17),k=Math.sin(i*2*Math.PI/n);return`<text x="${a}" y="${b+5}" text-anchor="${Math.abs(k)<.2?'middle':k>0?'start':'end'}">${x}</text>`}).join('')}</svg>`}
+const radarKey=(col,a,b)=>`<p class="rkey">${a?`<span><i style="background:${col}"></i>${a}</span>`:''}${b?`<span><i class="dash"></i>${b}</span>`:''}</p>`;
+const cap=v=>Math.max(0,Math.min(100,Math.round(v)));
+const between=(a,b)=>S.logs.filter(l=>l.ts>=a&&l.ts<b);
+const work=(L,f)=>L.reduce((q,l)=>q+l.items.reduce((z,i)=>z+f(i),0),0);
+const liftSets=i=>i.m==='r'?i.sets.length:0,liftReps=i=>i.m==='r'?i.sets.reduce((a,x)=>a+x.r,0):0;
+const bestOf=i=>i.sets.length?Math.max(...i.sets.map(x=>score(x,i.m))):0;
+function diffRows(names,now,then){return`<div class="rrows">${names.map((x,i)=>{const a=then[i],b=now[i],c=a==null||b==null||a===b?'var(--acc)':b>a?'#48d597':'#ff6b5e';return`<div><span>${x}</span><small>${a??'–'}</small><small>→</small><b style="color:${c}">${b??'–'}</b></div>`}).join('')}</div>`}
+
+/* week against week */
+const WAX=['Strength','Volume','Stamina','Mobility','Consistency'];
+function weekVals(from,to){const L=between(from,to),D=864e5,all={};S.logs.forEach(l=>l.items.forEach(i=>{if(i.m==='r')all[i.name]=Math.max(all[i.name]||0,bestOf(i))}));
+ const here={};L.forEach(l=>l.items.forEach(i=>{if(i.m==='r'&&i.sets.length)here[i.name]=Math.max(here[i.name]||0,bestOf(i))}));
+ const st=Object.keys(here).filter(k=>all[k]).map(k=>here[k]/all[k]*100);
+ const top=f=>Math.max(1,...[...Array(12)].map((_,k)=>work(between(weekDates()[0].getTime()-k*7*D,weekDates()[0].getTime()-(k-1)*7*D),f)));
+ const mob=new Set(L.filter(l=>l.items.some(i=>i.p==='Mobility'&&i.sets.length)).map(l=>l.date)).size;
+ return[st.length?cap(st.reduce((a,b)=>a+b,0)/st.length):null,cap(work(L,liftSets)/top(liftSets)*100),cap(work(L,liftReps)/top(liftReps)*100),cap(mob/3*100),cap(L.length/weekGoal()*100)]}
+function radarWeek(){const s=weekDates()[0],t0=s.getTime(),p=new Date(s);p.setDate(p.getDate()-7);const n=new Date(s);n.setDate(n.getDate()+7);
+ const now=weekVals(t0,n.getTime()),then=weekVals(p.getTime(),t0),v=S.wv||'cmp',has=between(p.getTime(),t0).length;
+ const down=WAX.map((x,i)=>({x,d:(now[i]??0)-(then[i]??0)})).sort((a,b)=>a.d-b.d)[0];
+ return`<div class="card rad"><h2 class="comic">Weekly showdown</h2><div class="seg">${[['this','This week'],['last','Last week'],['cmp','Compare']].map(([k,t])=>`<button aria-pressed="${v===k}" data-a="wv" data-v="${k}">${t}</button>`).join('')}</div>
+ ${radarSvg(WAX,v==='last'?null:now,v==='this'?null:then,'#ffd84d','Weekly scores')}${radarKey('#ffd84d',v==='last'?'':'This week',v==='this'?'':'Last week')}
+ ${v==='cmp'?diffRows(WAX,now,then):diffList(WAX,v==='this'?now:then)}
+ ${v==='cmp'&&has&&down.d<0?`<div class="twist"><b>Plot twist!</b><p>${down.x} is behind last week so far.</p></div>`:''}
+ <button class="ghost small" data-a="how" data-v="wk">What the scores mean</button>${S.how==='wk'?'<p class="how">Out of 100. Strength: your best lifts this week against your all-time best. Volume and Stamina: sets and reps against your biggest week of the last 12. Mobility: days with mobility work, 3 is full. Consistency: workouts against your weekly goal. The current week is still filling up.</p>':''}</div>`}
+const diffList=(names,v)=>`<div class="rrows one">${names.map((x,i)=>`<div><span>${x}</span><b>${v[i]??'–'}</b></div>`).join('')}</div>`;
+
+/* one exercise */
+const XAX=['Max load','Volume','Top reps','Frequency','Progress'];
+function radarMove(){const names=[...new Set(S.logs.slice().sort((a,b)=>b.ts-a.ts).flatMap(l=>l.items.filter(i=>i.m==='r'&&i.sets.length).map(i=>i.name)))];
+ if(!names.length)return'<div class="card rad"><h2 class="comic">Move analysis</h2><p class="empty">Save a workout with a lift to analyse it.</p></div>';
+ if(!names.includes(S.prog))S.prog=names[0];
+ const hit=S.logs.map(l=>({ts:l.ts,i:l.items.filter(i=>i.name===S.prog&&i.sets.length)})).filter(x=>x.i.length).sort((a,b)=>a.ts-b.ts),now=Date.now(),D=864e5;
+ const sets=L=>L.flatMap(x=>x.i.flatMap(i=>i.sets)),A=sets(hit),weighted=A.some(x=>x.w>0),load=x=>weighted?x.w:x.r,vol=L=>sets(L).reduce((a,x)=>a+(weighted?x.w*x.r:x.r),0);
+ const cur=hit.filter(x=>x.ts>now-28*D),old=hit.filter(x=>x.ts<=now-28*D&&x.ts>now-56*D),best=L=>Math.max(0,...sets(L).map(x=>score(x,'r'))),vm=Math.max(1,vol(cur),vol(old));
+ const change=cur.length&&old.length?(best(cur)-best(old))/best(old)*100:null;
+ const vals=L=>L.length?[cap(Math.max(...sets(L).map(load))/Math.max(1,...A.map(load))*100),cap(vol(L)/vm*100),cap(Math.max(...sets(L).map(x=>x.r))/Math.max(1,...A.map(x=>x.r))*100),cap(L.length/8*100),L===cur&&change!=null?cap(50+change*2):50]:null;
+ const a=vals(cur),b=vals(old);
+ const note=!cur.length?'Not trained in the last 4 weeks.':!old.length?'No sessions from the 4 weeks before yet, so there is nothing to compare against.':change>0.5?'Your estimated max is climbing.':change<-0.5?'Your estimated max has slipped a little. Check effort, sleep and recovery.':'Holding steady. Try an extra rep or slower lowering.';
+ return`<div class="card rad"><h2 class="comic">Move analysis</h2><select aria-label="Exercise to analyse" data-c="prog">${names.map(n=>`<option${n===S.prog?' selected':''}>${esc(n)}</option>`).join('')}</select>
+ ${radarSvg(XAX,a,b,'#48d597',S.prog)}${radarKey('#48d597',a?'Last 4 weeks':'',b?'4 weeks before':'')}
+ <div class="tiles"><div><b>${r1(best(hit))}${weighted?' '+U():''}</b><span>${weighted?'estimated max':'best reps'}</span></div><div><b>${change==null?'–':(change>0?'+':'')+Math.round(change)+'%'}</b><span>strength</span></div><div><b>${hit.length}</b><span>sessions</span></div></div>
+ <div class="report"><b>Move report</b><p>${note}</p></div>
+ <button class="ghost small" data-a="how" data-v="mv">What the scores mean</button>${S.how==='mv'?'<p class="how">Out of 100. Max load and Top reps: against your all-time best for this exercise. Volume: against the bigger of the two periods. Frequency: 2 sessions a week is full. Progress: 50 is level with the 4 weeks before, and each 1% gain adds 2.</p>':''}</div>`}
+
+/* one month against the month before */
+const MAX6=['Push','Pull','Legs','Core','Cardio','Consistency'],MG=[['Chest','Shoulders','Triceps'],['Back','Biceps'],['Quads','Hamstrings','Glutes','Calves'],['Core']];
+const setsIn=(L,g)=>work(L,i=>g.includes(i.p)?i.sets.length:0);
+function monthVals(off){const t=new Date(),a=new Date(t.getFullYear(),t.getMonth()+off,1),b=new Date(t.getFullYear(),t.getMonth()+off+1,1),L=between(a.getTime(),b.getTime());
+ const days=off===0?t.getDate():new Date(t.getFullYear(),t.getMonth()+off+1,0).getDate(),w=Math.max(1,days/7);
+ return{a,L,name:a.toLocaleDateString(undefined,{month:'long'}),v:MG.map((g,i)=>cap(setsIn(L,g)/((i===3?6:15)*w)*100)).concat(cap(new Set(L.filter(l=>l.items.some(i=>i.p==='Cardio'&&i.sets.length)).map(l=>l.date)).size/(2*w)*100),cap(L.length/(weekGoal()*w)*100))}}
+function vMonth(){const off=S.mo||0,c=monthVals(off),p=monthVals(off-1),has=p.L.length,d=MAX6.map((x,i)=>({x,d:c.v[i]-p.v[i]})).sort((a,b)=>b.d-a.d),up=d[0],low=d[d.length-1];
+ const weeks=[0,1,2,3].map(k=>{const y=c.a.getFullYear(),m=c.a.getMonth(),L=between(new Date(y,m,1+k*7).getTime(),(k===3?new Date(y,m+1,1):new Date(y,m,8+k*7)).getTime());return MG.slice(0,3).map(g=>cap(setsIn(L,g)/15*100))});
+ const mini=v=>{const pt=(k,q)=>[32+Math.sin(k*2.0944)*q,34-Math.cos(k*2.0944)*q].map(x=>x.toFixed(1)).join(',');return`<svg viewBox="0 0 64 56" width="100%" aria-hidden="true"><polygon points="${[0,1,2].map(k=>pt(k,28)).join(' ')}" fill="none" stroke="#6a6480"/><polygon points="${v.map((x,k)=>pt(k,28*x/100)).join(' ')}" fill="#ffd84d" fill-opacity=".5" stroke="#ffd84d" stroke-width="2"/></svg>`};
+ return`<div class="card rad month"><h2 class="comic">Monthly issue</h2><div class="row between" style="flex-wrap:nowrap"><button class="ib ghost" data-a="mo" data-v="-1" aria-label="Previous month">‹</button><b>${c.name} ${c.a.getFullYear()}</b><button class="ib ghost" data-a="mo" data-v="1" aria-label="Next month" ${off>=0?'disabled':''}>›</button></div>
+ <div class="issue">${radarSvg(MAX6,c.v,has?p.v:null,'#ffd84d',c.name)}${radarKey('#ffd84d',c.name,has?p.name:'')}</div>
+ ${has?`<div class="tiles two"><div style="border-color:#48d597"><span style="color:#48d597">Biggest leap</span><b>${up.d>0?up.x+' +'+up.d:'None yet'}</b></div><div style="border-color:#ff6b5e"><span style="color:#ff6b5e">Needs a hero</span><b>${low.d<0?low.x+' '+low.d:'Nothing!'}</b></div></div>`:`<p class="small mute">Nothing logged in ${p.name}, so there is no comparison yet.</p>`}
+ <h2 class="comic" style="margin-top:12px">Week by week</h2><div class="minis">${weeks.map((v,i)=>`<div>${mini(v)}<span>Wk ${i+1}</span></div>`).join('')}</div>
+ <p class="small mute">Little triangles: push (top), pull (right), legs (left).</p>
+ <button class="ghost small" data-a="how" data-v="mn">What the scores mean</button>${S.how==='mn'?'<p class="how">Out of 100. Push, Pull and Legs: 15 sets a week is full. Core: 6 sets a week. Cardio: 2 days a week is full. Consistency: workouts against your weekly goal. The current month is measured up to today.</p>':''}</div>`}
+
 function vProgress(){
  const E=engine(),wk=weekDates(),ws=wk[0].getTime(),logs=S.logs.slice().sort((a,b)=>b.ts-a.ts);
  const tw=logs.filter(l=>l.ts>=ws),sets=tw.reduce((s,l)=>s+l.items.reduce((m,i)=>m+i.sets.length,0),0),pr30=logs.filter(l=>l.ts>Date.now()-30*864e5).reduce((a,l)=>a+(E.prs[l.id]||[]).length,0);
@@ -1023,11 +1105,12 @@ function vProgress(){
  const cur=logs.filter(l=>l.ts>now-56*D),old=logs.filter(l=>l.ts<=now-56*D&&l.ts>now-112*D),v1=cur.reduce((a,l)=>a+kg(l),0),v0=old.reduce((a,l)=>a+kg(l),0);
  const mus=MUS.slice().sort((a,b)=>vol[b]-vol[a]),lw=logs[0];
  const head=`<div class="row between"><h1>Progress</h1></div>
- <div class="seg" style="margin-top:10px">${[['overview','Hero'],['week','Week'],['history','History'],['strength','Strength'],['tests','Tests']].map(([k,t])=>`<button aria-pressed="${tab===k}" data-a="pt" data-v="${k}">${t}</button>`).join('')}</div>`;
- if(tab==='week')return head+vWeek(tw,wk).replace('<div class="sec">','<div class="sec" style="margin-top:14px">');
+ <div class="seg" style="margin-top:10px">${[['overview','Hero'],['week','Week'],['month','Month'],['history','History'],['strength','Strength'],['tests','Tests']].map(([k,t])=>`<button aria-pressed="${tab===k}" data-a="pt" data-v="${k}">${t}</button>`).join('')}</div>`;
+ if(tab==='month')return head+vMonth();
+ if(tab==='week')return head+radarWeek()+vWeek(tw,wk).replace('<div class="sec">','<div class="sec" style="margin-top:14px">');
  if(tab==='overview')return head+vHero();
  if(tab==='history')return head+(S.histM?`<div class="row between" style="margin-top:12px"><span class="tag a">${esc(S.histM)} workouts only</span><button class="ghost small" data-a="histAll">Show all</button></div>`:'')+vHistory(E,S.histM?logs.filter(l=>l.items.some(i=>i.p===S.histM)):logs,ws).replace('<div class="sec">','<div class="sec" style="margin-top:14px">');
- if(tab==='strength')return head+` <div class="sec" style="margin-top:14px"><h2>Strength</h2>
+ if(tab==='strength')return head+radarMove()+` <div class="sec" style="margin-top:14px"><h2>Strength</h2>
   ${rep.length?`<div class="list">${rep.map(x=>`<div class="row between" style="flex-wrap:nowrap;align-items:start;gap:12px"><div><h3>${esc(x.name)}</h3><p class="small mute" style="margin-top:4px">Latest ${r1(x.l)} ${x.unit} · best ${r1(x.best)} · ${x.n} sessions</p>${x.ready?`<p style="margin-top:8px"><span class="tag a">Ready to progress: ${esc(x.ready)}</span></p>`:''}</div>
    <div style="text-align:right;flex:none"><span class="d" style="font-size:36px;color:${x.pct>0.5?'var(--acc)':'var(--mute)'}">${x.pct>0.5?'+':x.pct<-0.5?'−':''}${Math.abs(Math.round(x.pct))}%</span><p class="small mute">${x.basis==='vs the 4 weeks before'?'4-week change':'since first'}</p></div></div>`).join('')}</div>`:'<p class="empty">Do an exercise in two sessions to see how it is changing.</p>'}</div>
  <div class="sec"><div class="row between"><h2 style="margin:0">Trend</h2>${names.length?`<select id="progEx" aria-label="Exercise" data-c="prog" style="max-width:60%">${names.map(n=>`<option${n===S.prog?' selected':''}>${esc(n)}</option>`).join('')}</select>`:''}</div>
@@ -1347,6 +1430,8 @@ document.addEventListener('click',ev=>{
  case'how':S.how=S.how===v?null:v;render(true);return;
  case'heroHist':S.histM=S.hm||null;S.pt='history';S.hrange='all';render(true);window.scrollTo(0,0);return;
  case'histAll':S.histM=null;render(true);return;
+ case'wv':S.wv=v;render(true);return;
+ case'mo':S.mo=Math.min(0,(S.mo||0)+ +v);render(true);return;
  case'pt':S.histM=null;S.pt=v;S.confirm=null;render(true);window.scrollTo(0,0);return;
  case'allm':S.allm=!S.allm;break;
  case'addAct':{const e=exById($('#addAct').value);if(e){A.items.push(mkAct(e,target(e,S.gen.goal)));A.cur=A.items.length-1;saveDraft()}break}
